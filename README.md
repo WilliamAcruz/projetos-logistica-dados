@@ -16,6 +16,14 @@ Aplicação interativa em HTML/JavaScript, sem backend.
 
 Ver o arquivo: [index.html](https://github.com/WilliamAcruz/projetos-logistica-dados/blob/main/index.html)
 
+## Novos projetos funcionais
+
+Aplicações interativas em HTML/JavaScript, sem backend, com dados simulados.
+
+- **Simulador de picking e slotting:** calcula distância, tempo e produtividade do turno e compara o slotting atual com o otimizado por curva ABC. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/picking-slotting/](https://williamacruz.github.io/projetos-logistica-dados/picking-slotting/)
+- **Calculadora de custo total por pedido:** compara CD distante x CD perto do cliente, com frete, armazenagem, estoque, mão de obra e custo de caixa do split payment. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/custo-total/](https://williamacruz.github.io/projetos-logistica-dados/custo-total/)
+- **Dashboard de inventário e divergências:** 14 SKUs simulados, acurácia de inventário, filtros e exportação em CSV. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/inventario/](https://williamacruz.github.io/projetos-logistica-dados/inventario/)
+
 ## Projetos
 
 ### 1. Recebimento por ASN
