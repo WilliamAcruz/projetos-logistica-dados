@@ -6,7 +6,9 @@ Estudos e projetos de logística e dados de William Augusto da Cruz (Analista de
 
 ## Projeto funcional: Simulador Logística
 
-Aplicação interativa em HTML/JavaScript, sem backend: basta abrir o arquivo `index.html` no navegador.
+Aplicação interativa em HTML/JavaScript, sem backend.
+
+**Testar online:** [williamacruz.github.io/projetos-logistica-dados](https://williamacruz.github.io/projetos-logistica-dados/)
 
 - **Calculadora de OTIF:** insira total de pedidos, entregues no prazo e completos — o programa calcula o OTIF e classifica o resultado.
 - **Conferência de recebimento por ASN:** insira a quantidade prevista na ASN e a recebida — o programa mostra a divergência e o próximo passo.
