@@ -1,6 +1,0 @@
-Tipo;OLPN;Pedido;Destinatario;SKU;Descricao;Quantidade;Peso;Volumes;Endereco
-EXPEDICAO;789123456000000001;100234;Distribuidora Horizonte Ltda;;;;12,5;1 de 2;
-EXPEDICAO;789123456000000002;100235;Mercado Central do Bairro;;;;8,2;2 de 2;
-PRODUTO;;;;SKU-1001;Camiseta basica algodao preta M;48;;;
-PRODUTO;;;;SKU-2045;Garrafa termica inox 750 ml;120;;;
-PALETE;789123456000000003;;;;;500;;;A01-B02-C03
