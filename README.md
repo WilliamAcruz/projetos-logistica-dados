@@ -4,6 +4,16 @@ Estudos e projetos de logística e dados de William Augusto da Cruz (Analista de
 
 > Os exemplos aqui são estudos e modelos — não usam dados reais de empresas, nem resultados confidenciais.
 
+## Projeto funcional: Simulador Logística
+
+Aplicação interativa em HTML/JavaScript, sem backend: basta abrir o arquivo `index.html` no navegador.
+
+- **Calculadora de OTIF:** insira total de pedidos, entregues no prazo e completos — o programa calcula o OTIF e classifica o resultado.
+- **Conferência de recebimento por ASN:** insira a quantidade prevista na ASN e a recebida — o programa mostra a divergência e o próximo passo.
+- **Investigação de incidente no WMS:** escolha o sintoma — o programa mostra o roteiro de causa raiz.
+
+Ver o arquivo: [index.html](https://github.com/WilliamAcruz/projetos-logistica-dados/blob/main/index.html)
+
 ## Projetos
 
 ### 1. Recebimento por ASN
