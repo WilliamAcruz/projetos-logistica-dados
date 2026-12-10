@@ -1,94 +1,57 @@
-# Sistema de Impressão de Etiquetas em ZPL — VBA
+# Projetos — Logística e Dados
 
-Sistema em VBA para gerar e imprimir etiquetas de logística em ZPL (Zebra Programming Language), a linguagem das impressoras térmicas Zebra.
+Estudos e projetos de logística e dados de William Augusto da Cruz (Analista de Negócios — Manhattan Active WM, Logística, Supply Chain e Fulfillment).
 
-Gera três tipos de etiqueta:
+> Os exemplos aqui são estudos e modelos — não usam dados reais de empresas, nem resultados confidenciais.
 
-- **Expedição** — com OLPN em código de barras Code 128, número do pedido, destinatário, peso e volumes.
-- **Produto** — com SKU, descrição, quantidade e código de barras Code 128.
-- **Palete** — com código SSCC, quantidade total e endereço de armazenagem.
+## Projeto funcional: Simulador Logística
 
-> Todos os dados de exemplo são simulados e demonstrativos. Nenhum dado real de empresa foi utilizado.
+Aplicação interativa em HTML/JavaScript, sem backend.
 
-## Estrutura do projeto
+**Testar online:** [williamacruz.github.io/projetos-logistica-dados](https://williamacruz.github.io/projetos-logistica-dados/)
 
-```
-vba-zpl/
-├── README.md
-├── src/
-│   ├── ModZPL.bas        — Geração do código ZPL das etiquetas
-│   ├── ModImpressao.bas  — Envio do ZPL para a impressora (API Winspool) e gravação em arquivo .zpl
-│   └── ModPlanilha.bas   — Geração em lote a partir da planilha "Etiquetas", com log na planilha "Log"
-└── exemplo/
-    ├── dados-exemplo.csv      — 5 linhas de exemplo para a planilha "Etiquetas"
-    └── etiqueta-exemplo.zpl   — Saída ZPL de uma etiqueta de expedição, no mesmo formato gerado pelo ModZPL
-```
+- **Calculadora de OTIF:** insira total de pedidos, entregues no prazo e completos — o programa calcula o OTIF e classifica o resultado.
+- **Conferência de recebimento por ASN:** insira a quantidade prevista na ASN e a recebida — o programa mostra a divergência e o próximo passo.
+- **Investigação de incidente no WMS:** escolha o sintoma — o programa mostra o roteiro de causa raiz.
 
-## Requisitos
+Ver o arquivo: [index.html](https://github.com/WilliamAcruz/projetos-logistica-dados/blob/main/index.html)
 
-- Microsoft Excel para Windows com macros habilitadas.
-- Impressora Zebra com suporte a ZPL (ex.: série ZT200, ZT400, ZD400) instalada no Windows.
-- Etiquetas 4 x 6 polegadas (101,6 x 152,4 mm), impressão a 203 dpi.
-- Não requer referências externas: apenas VBA padrão e a API Winspool do Windows.
+## Novos projetos funcionais
 
-## Como importar os módulos no Excel
+Aplicações interativas em HTML/JavaScript, sem backend, com dados simulados.
 
-1. Abra o Excel e pressione `Alt + F11` para abrir o Editor do Visual Basic.
-2. No menu, clique em **Arquivo > Importar Arquivo**.
-3. Importe os três arquivos, um de cada vez:
-   - `src/ModZPL.bas`
-   - `src/ModImpressao.bas`
-   - `src/ModPlanilha.bas`
-4. Salve o arquivo do Excel como **Pasta de Trabalho Habilitada para Macro (.xlsm)**.
+- **Simulador de picking e slotting:** calcula distância, tempo e produtividade do turno e compara o slotting atual com o otimizado por curva ABC. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/picking-slotting/](https://williamacruz.github.io/projetos-logistica-dados/picking-slotting/)
+- **Calculadora de custo total por pedido:** compara CD distante x CD perto do cliente, com frete, armazenagem, estoque, mão de obra e custo de caixa do split payment. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/custo-total/](https://williamacruz.github.io/projetos-logistica-dados/custo-total/)
+- **Dashboard de inventário e divergências:** 14 SKUs simulados, acurácia de inventário, filtros e exportação em CSV. **Testar online:** [williamacruz.github.io/projetos-logistica-dados/inventario/](https://williamacruz.github.io/projetos-logistica-dados/inventario/)
 
-## Como usar
+## Sistema VBA de impressão de etiquetas em ZPL
 
-### Gerar etiquetas em lote a partir da planilha
+Sistema em VBA (Excel) que gera etiquetas de expedição (OLPN), produto e palete em ZPL e envia para impressora Zebra. Ver a pasta [vba-zpl](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/vba-zpl).
 
-1. Crie uma planilha chamada **Etiquetas** com o cabeçalho na linha 1:
+## Projetos
 
-   | Tipo | OLPN | Pedido | Destinatario | SKU | Descricao | Quantidade | Peso | Volumes | Endereco |
-   |---|---|---|---|---|---|---|---|---|---|
-   | EXPEDICAO | 789123456000000001 | 100234 | Distribuidora Horizonte Ltda | | | | 12,5 | 1 de 2 | |
-   | PRODUTO | | | | SKU-1001 | Camiseta basica algodao preta M | 48 | | | |
-   | PALETE | 789123456000000003 | | | | | 500 | | | A01-B02-C03 |
+### 1. Recebimento por ASN
 
-   O arquivo `exemplo/dados-exemplo.csv` traz 5 linhas prontas nesse formato (separador `;`).
+- Fluxo de recebimento com ASN: conferência, paletização e endereçamento
+- Pontos de atenção: divergência de quantidade, unidade de medida e direcionamento entre CDs
+- Entregável: checklist do fluxo e exemplos de consultas SQL para acompanhar divergências de recebimento
 
-2. No Editor do Visual Basic, execute a macro `GerarEtiquetasDaPlanilha`.
-3. Escolha a pasta de destino. Um arquivo `.zpl` é gerado por linha.
-4. O resultado de cada linha é registrado na planilha **Log** (criada automaticamente quando não existir), com data/hora, tipo, identificador e status.
+### 2. Investigação de incidentes no WMS
 
-### Imprimir uma etiqueta direto na impressora
+- Método de investigação e causa raiz: tasks, OLPN/PPK, divergências de inventário, release e shipmentConfirm
+- Como separar sintoma de causa: erro de separação, endereço, inventário ou fechamento de embarque
+- Entregável: roteiro de investigação passo a passo
 
-```vba
-Dim codigo As String
-codigo = ModZPL.GerarEtiquetaExpedicao("789123456000000001", "100234", _
-    "Distribuidora Horizonte Ltda", "12,5", "1 de 2")
+### 3. Indicadores operacionais
 
-ModImpressao.ImprimirZPL "ZDesigner ZT230-203dpi ZPL", codigo
-```
+- Indicadores acompanhados: OTIF, capacidade, gargalos e desvios de expedição
+- Leitura dos indicadores: o que olhar primeiro, como identificar o desvio e quando agir
+- Entregável: estrutura de dashboard em Power BI (páginas, medidas e visuais sugeridos)
 
-O nome da impressora é o nome exibido no Windows (Painel de Controle > Dispositivos e Impressoras). O envio usa a API Winspool com o tipo de documento `RAW`, para o ZPL chegar intacto à impressora.
+## Ferramentas
 
-### Gravar o ZPL em arquivo
+SQL, Power BI, Excel/VBA, SAP, IBM SCI-Cognos, Manhattan Active WM.
 
-```vba
-ModImpressao.SalvarZPL codigo, "C:\Etiquetas\etiqueta-001.zpl"
-```
+## Portfólio
 
-O arquivo `.zpl` pode ser enviado à impressora por outro meio (por exemplo, copiado para a porta da impressora ou enviado pelo Zebra Setup Utilities).
-
-## Como o ZPL é gerado
-
-- Cada etiqueta começa com `^XA` e termina com `^XZ`.
-- `^PW812` e `^LL1218` definem o tamanho 4 x 6 polegadas a 203 dpi.
-- `^FO` posiciona cada campo, `^FD` define o texto e `^FS` encerra o campo.
-- `^BCN` gera o código de barras Code 128 do OLPN, do SKU ou do SSCC.
-- A função `EscaparZPL` substitui os caracteres de controle do ZPL (`^`, `~` e `\`) antes de inseri-los nos campos de dados, para que o texto não quebre o código.
-
-O arquivo `exemplo/etiqueta-exemplo.zpl` mostra a saída completa de uma etiqueta de expedição, gerada no mesmo formato da função `GerarEtiquetaExpedicao`.
-
-## Tecnologias
-
-VBA (Excel), ZPL (Zebra Programming Language), API Winspool do Windows, Manhattan Active WM (contexto de operação logística).
+Ver o repositório [portfolio-william-cruz](https://github.com/WilliamAcruz/portfolio-william-cruz).
