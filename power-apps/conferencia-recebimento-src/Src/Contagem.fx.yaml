@@ -1,0 +1,227 @@
+"'Contagem' As screen":
+    Fill: =RGBA(244, 247, 250, 1)
+    LoadingSpinnerColor: =RGBA(14, 154, 139, 1)
+    rectHeader_3 As rectangle:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        DisabledFill: =RGBA(91, 107, 127, 1)
+        Fill: =RGBA(11, 31, 58, 1)
+        FocusedBorderThickness: =4
+        Height: =80
+        HoverFill: =RGBA(11, 31, 58, 1)
+        PressedFill: =RGBA(11, 31, 58, 1)
+        Width: =1366
+        X: =0
+        Y: =0
+        ZIndex: =1
+    lblTitulo_3 As label:
+        Align: =Align.Left
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        Color: =RGBA(255, 255, 255, 1)
+        Fill: =RGBA(0, 0, 0, 0)
+        Font: =Font.'Segoe UI'
+        FontWeight: =FontWeight.Bold
+        Height: =48
+        Size: =24
+        Text: ="Contagem de itens"
+        Width: =900
+        X: =40
+        Y: =16
+        ZIndex: =2
+    btnVoltar_3 As button:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        Color: =RGBA(255, 255, 255, 1)
+        DisabledColor: =RGBA(91, 107, 127, 1)
+        DisabledFill: =RGBA(244, 247, 250, 1)
+        Fill: =RGBA(14, 154, 139, 1)
+        FocusedBorderColor: =RGBA(14, 154, 139, 1)
+        Font: =Font.'Segoe UI'
+        FontWeight: =FontWeight.Semibold
+        Height: =40
+        HoverColor: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(14, 154, 139, 1)
+        OnSelect: =Navigate('Consultar ASN')
+        PressedColor: =RGBA(255, 255, 255, 1)
+        PressedFill: =RGBA(14, 154, 139, 1)
+        RadiusBottomLeft: =8
+        RadiusBottomRight: =8
+        RadiusTopLeft: =8
+        RadiusTopRight: =8
+        Size: =14
+        Text: ="Voltar"
+        Width: =146
+        X: =1180
+        Y: =20
+        ZIndex: =3
+    lblASNAtual As label:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        Color: =RGBA(11, 31, 58, 1)
+        Fill: =RGBA(0, 0, 0, 0)
+        Font: =Font.'Segoe UI'
+        Height: =30
+        Size: =18
+        Text: |-
+            ="ASN: " & varASNSelecionada
+        Width: =800
+        X: =40
+        Y: =110
+        FontWeight: =FontWeight.Bold
+        ZIndex: =4
+    galContagem As gallery.galleryVertical:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =400
+        Items: =Filter(colItensASN, NumeroASN = varASNSelecionada)
+        Layout: =Layout.Vertical
+        ShowScrollbar: =false
+        TemplateSize: =64
+        Width: =1286
+        X: =40
+        Y: =150
+        ZIndex: =5
+        lblSKU2 As label:
+            BorderColor: =RGBA(0, 0, 0, 0)
+            BorderStyle: =BorderStyle.None
+            Color: =RGBA(11, 31, 58, 1)
+            Fill: =RGBA(0, 0, 0, 0)
+            Font: =Font.'Segoe UI'
+            Height: =28
+            OnSelect: =Select(Parent)
+            Size: =15
+            Text: =ThisItem.SKU
+            Width: =150
+            X: =16
+            Y: =8
+            FontWeight: =FontWeight.Bold
+            ZIndex: =6
+        lblDesc2 As label:
+            BorderColor: =RGBA(0, 0, 0, 0)
+            BorderStyle: =BorderStyle.None
+            Color: =RGBA(51, 51, 51, 1)
+            Fill: =RGBA(0, 0, 0, 0)
+            Font: =Font.'Segoe UI'
+            Height: =28
+            OnSelect: =Select(Parent)
+            Size: =15
+            Text: =ThisItem.Descricao
+            Width: =420
+            X: =180
+            Y: =8
+            ZIndex: =7
+        lblPrev2 As label:
+            BorderColor: =RGBA(0, 0, 0, 0)
+            BorderStyle: =BorderStyle.None
+            Color: =RGBA(51, 51, 51, 1)
+            Fill: =RGBA(0, 0, 0, 0)
+            Font: =Font.'Segoe UI'
+            Height: =28
+            OnSelect: =Select(Parent)
+            Size: =15
+            Text: |-
+                ="Previsto: " & Text(ThisItem.Previsto, "0")
+            Width: =170
+            X: =620
+            Y: =8
+            ZIndex: =8
+        txtContado As text:
+            BorderColor: =RGBA(166, 166, 166, 1)
+            BorderThickness: =2
+            Clear: =false
+            Color: =RGBA(51, 51, 51, 1)
+            Default: =Text(ThisItem.Contado, "0")
+            DisabledBorderColor: =RGBA(0, 0, 0, 0)
+            DisabledColor: =RGBA(91, 107, 127, 1)
+            DisabledFill: =RGBA(244, 247, 250, 1)
+            FocusedBorderColor: =RGBA(14, 154, 139, 1)
+            FocusedBorderThickness: =4
+            Font: =Font.'Segoe UI'
+            Format: =TextFormat.Number
+            Height: =48
+            HoverBorderColor: =RGBA(14, 154, 139, 1)
+            HoverColor: =RGBA(51, 51, 51, 1)
+            HoverFill: =RGBA(255, 255, 255, 1)
+            OnChange: |-
+                =Patch(colItensASN, ThisItem, {Contado: Value(Self.Text)})
+            OnSelect: =Select(Parent)
+            PressedBorderColor: =RGBA(14, 154, 139, 1)
+            PressedColor: =RGBA(51, 51, 51, 1)
+            PressedFill: =RGBA(255, 255, 255, 1)
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =14
+            Width: =170
+            X: =810
+            Y: =6
+            ZIndex: =9
+        lblUn As label:
+            BorderColor: =RGBA(0, 0, 0, 0)
+            BorderStyle: =BorderStyle.None
+            Color: =RGBA(91, 107, 127, 1)
+            Fill: =RGBA(0, 0, 0, 0)
+            Font: =Font.'Segoe UI'
+            Height: =28
+            OnSelect: =Select(Parent)
+            Size: =14
+            Text: ="unidades"
+            Width: =120
+            X: =1000
+            Y: =8
+            ZIndex: =10
+    lblTotalContado As label:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        Color: =RGBA(11, 31, 58, 1)
+        Fill: =RGBA(0, 0, 0, 0)
+        Font: =Font.'Segoe UI'
+        Height: =30
+        Size: =16
+        Text: |-
+            ="Total contado: " & Text(Sum(Filter(colItensASN, NumeroASN = varASNSelecionada), Contado), "0")
+        Width: =700
+        X: =40
+        Y: =570
+        FontWeight: =FontWeight.Bold
+        ZIndex: =11
+    btnSalvar As button:
+        BorderColor: =RGBA(0, 0, 0, 0)
+        BorderStyle: =BorderStyle.None
+        Color: =RGBA(255, 255, 255, 1)
+        DisabledColor: =RGBA(91, 107, 127, 1)
+        DisabledFill: =RGBA(244, 247, 250, 1)
+        Fill: =RGBA(14, 154, 139, 1)
+        FocusedBorderColor: =RGBA(14, 154, 139, 1)
+        Font: =Font.'Segoe UI'
+        FontWeight: =FontWeight.Semibold
+        Height: =56
+        HoverColor: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(14, 154, 139, 1)
+        OnSelect: |-
+            =ClearCollect(
+                colDivergencias,
+                Filter(
+                    AddColumns(
+                        Filter(colItensASN, NumeroASN = varASNSelecionada),
+                        "Diferenca",
+                        Contado - Previsto
+                    ),
+                    Diferenca <> 0
+                )
+            );
+            Navigate('Resumo Divergencias')
+        PressedColor: =RGBA(255, 255, 255, 1)
+        PressedFill: =RGBA(14, 154, 139, 1)
+        RadiusBottomLeft: =8
+        RadiusBottomRight: =8
+        RadiusTopLeft: =8
+        RadiusTopRight: =8
+        Size: =14
+        Text: ="Salvar contagem"
+        Width: =300
+        X: =40
+        Y: =620
+        ZIndex: =12

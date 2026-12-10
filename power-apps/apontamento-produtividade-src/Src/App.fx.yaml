@@ -1,0 +1,35 @@
+App As appinfo:
+    BackEnabled: =false
+    OnStart: |-
+        =ClearCollect(
+            colOperadores,
+            {Nome: "Ana Souza"},
+            {Nome: "Bruno Lima"},
+            {Nome: "Carla Mendes"},
+            {Nome: "Diego Rocha"}
+        );
+        ClearCollect(
+            colProcessos,
+            {Processo: "Recebimento", MetaUnHora: 110},
+            {Processo: "Picking", MetaUnHora: 120},
+            {Processo: "Packing", MetaUnHora: 100},
+            {Processo: "Expedicao", MetaUnHora: 130},
+            {Processo: "Putaway", MetaUnHora: 105}
+        );
+        ClearCollect(
+            colTurnos,
+            {Turno: "Manha"},
+            {Turno: "Tarde"},
+            {Turno: "Noite"}
+        );
+        ClearCollect(
+            colApontamentos,
+            {Operador: "Ana Souza", Turno: "Manha", Processo: "Picking", Volumes: 1250, Horas: 8, Data: Today()},
+            {Operador: "Ana Souza", Turno: "Manha", Processo: "Packing", Volumes: 820, Horas: 8, Data: Today()},
+            {Operador: "Bruno Lima", Turno: "Tarde", Processo: "Expedicao", Volumes: 980, Horas: 8, Data: Today()},
+            {Operador: "Bruno Lima", Turno: "Tarde", Processo: "Picking", Volumes: 900, Horas: 8, Data: Today()},
+            {Operador: "Carla Mendes", Turno: "Manha", Processo: "Recebimento", Volumes: 760, Horas: 8, Data: Today()},
+            {Operador: "Carla Mendes", Turno: "Noite", Processo: "Putaway", Volumes: 700, Horas: 8, Data: Today()},
+            {Operador: "Diego Rocha", Turno: "Tarde", Processo: "Packing", Volumes: 640, Horas: 8, Data: Today()},
+            {Operador: "Diego Rocha", Turno: "Noite", Processo: "Expedicao", Volumes: 1100, Horas: 8, Data: Today()}
+        )

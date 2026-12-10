@@ -1,0 +1,27 @@
+App As appinfo:
+    BackEnabled: =false
+    OnStart: |-
+        =ClearCollect(
+            colASN,
+            {NumeroASN: "ASN-100234", Fornecedor: "Distribuidora Horizonte", DataPrevista: Date(2026, 12, 10), Status: "Aguardando", Volumes: 12},
+            {NumeroASN: "ASN-100235", Fornecedor: "Logistica Sul", DataPrevista: Date(2026, 12, 10), Status: "Em recebimento", Volumes: 8},
+            {NumeroASN: "ASN-100236", Fornecedor: "Comercial Alfa", DataPrevista: Date(2026, 12, 11), Status: "Aguardando", Volumes: 20}
+        );
+        ClearCollect(
+            colItensASN,
+            {NumeroASN: "ASN-100234", SKU: "SKU-001", Descricao: "Caixa de papelao 40x30x30", Previsto: 120, Contado: 0},
+            {NumeroASN: "ASN-100234", SKU: "SKU-002", Descricao: "Fita adesiva 48mm", Previsto: 50, Contado: 0},
+            {NumeroASN: "ASN-100234", SKU: "SKU-003", Descricao: "Palete PBR", Previsto: 12, Contado: 0},
+            {NumeroASN: "ASN-100234", SKU: "SKU-004", Descricao: "Filme stretch", Previsto: 30, Contado: 0},
+            {NumeroASN: "ASN-100234", SKU: "SKU-005", Descricao: "Etiqueta termica", Previsto: 200, Contado: 0},
+            {NumeroASN: "ASN-100235", SKU: "SKU-006", Descricao: "Caixa plastica", Previsto: 40, Contado: 0},
+            {NumeroASN: "ASN-100235", SKU: "SKU-007", Descricao: "Cantoneira", Previsto: 60, Contado: 0},
+            {NumeroASN: "ASN-100235", SKU: "SKU-008", Descricao: "Sacola plastica", Previsto: 500, Contado: 0},
+            {NumeroASN: "ASN-100236", SKU: "SKU-009", Descricao: "Papelao ondulado", Previsto: 80, Contado: 0},
+            {NumeroASN: "ASN-100236", SKU: "SKU-010", Descricao: "Cinta plastica", Previsto: 25, Contado: 0}
+        );
+        ClearCollect(
+            colDivergencias,
+            {NumeroASN: "ASN-100234", SKU: "SKU-002", Descricao: "Fita adesiva 48mm", Previsto: 50, Contado: 47, Diferenca: -3}
+        );
+        Set(varASNSelecionada, "ASN-100234")

@@ -1,0 +1,9 @@
+[
+ {
+  "IsComponentScoped": false,
+  "IsSampleData": false,
+  "IsWritable": true,
+  "Name": "colItensASN",
+  "Type": "CollectionDataSourceInfo"
+ }
+]
