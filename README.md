@@ -32,6 +32,15 @@ Sistema em VBA (Excel) que gera etiquetas de expedição (OLPN), produto e palet
 
 Painel moderno de operações de CD: KPIs, gráficos interativos, filtros por período/turno/processo, alertas de gargalo e exportação em CSV. Ver a pasta [python-cd-control-tower](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/python-cd-control-tower). **Testar online:** https://m4bqbqjgvklvk3m3u5he75.streamlit.app/ — Para rodar localmente: `pip install -r requirements.txt` e `streamlit run app.py`.
 
+## Apps Power Apps
+
+Dois aplicativos canvas do Microsoft Power Apps para operações de CD — dados simulados. Ver a pasta [power-apps](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/power-apps).
+
+- **Conferência de Recebimento por ASN** (`conferencia-recebimento.msapp`): consulta a ASN, contagem item a item e resumo de divergências. **Testar a prévia online:** [williamacruz.github.io/projetos-logistica-dados/power-apps/preview-conferencia/](https://williamacruz.github.io/projetos-logistica-dados/power-apps/preview-conferencia/)
+- **Apontamento de Produtividade — Expedição** (`apontamento-produtividade.msapp`): registro por operador, turno e processo, com produtividade calculada e triagem de gargalos. **Testar a prévia online:** [williamacruz.github.io/projetos-logistica-dados/power-apps/preview-apontamento/](https://williamacruz.github.io/projetos-logistica-dados/power-apps/preview-apontamento/)
+
+Para usar o app real, baixe o `.msapp` e importe no Power Apps (**Apps > Importar aplicativo de tela**).
+
 ## Projetos
 
 ### 1. Recebimento por ASN
