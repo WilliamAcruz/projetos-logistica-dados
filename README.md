@@ -1,2 +1,33 @@
-# projetos-logistica-dados
-Projetos e estudos de logística e dados — recebimento por ASN, investigação de incidentes no WMS e indicadores operacionais
+# Projetos — Logística e Dados
+
+Estudos e projetos de logística e dados de William Augusto da Cruz (Analista de Negócios — Manhattan Active WM, Logística, Supply Chain e Fulfillment).
+
+> Os exemplos aqui são estudos e modelos — não usam dados reais de empresas, nem resultados confidenciais.
+
+## Projetos
+
+### 1. Recebimento por ASN
+
+- Fluxo de recebimento com ASN: conferência, paletização e endereçamento
+- Pontos de atenção: divergência de quantidade, unidade de medida e direcionamento entre CDs
+- Entregável: checklist do fluxo e exemplos de consultas SQL para acompanhar divergências de recebimento
+
+### 2. Investigação de incidentes no WMS
+
+- Método de investigação e causa raiz: tasks, OLPN/PPK, divergências de inventário, release e shipmentConfirm
+- Como separar sintoma de causa: erro de separação, endereço, inventário ou fechamento de embarque
+- Entregável: roteiro de investigação passo a passo
+
+### 3. Indicadores operacionais
+
+- Indicadores acompanhados: OTIF, capacidade, gargalos e desvios de expedição
+- Leitura dos indicadores: o que olhar primeiro, como identificar o desvio e quando agir
+- Entregável: estrutura de dashboard em Power BI (páginas, medidas e visuais sugeridos)
+
+## Ferramentas
+
+SQL, Power BI, Excel/VBA, SAP, IBM SCI-Cognos, Manhattan Active WM.
+
+## Portfólio
+
+Ver o repositório [portfolio-william-cruz](https://github.com/WilliamAcruz/portfolio-william-cruz).
