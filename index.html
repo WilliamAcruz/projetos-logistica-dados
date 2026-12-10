@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Logística — OTIF, ASN e Incidentes</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: #1e293b; padding: 24px; text-align: center; }
+  header h1 { margin: 0 0 8px; font-size: 26px; }
+  header p { margin: 0; color: #94a3b8; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin-top: 0; color: #38bdf8; }
+  label { display: block; margin: 12px 0 4px; font-size: 14px; color: #cbd5e1; }
+  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
+  button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-size: 16px; cursor: pointer; }
+  button:hover { background: #0369a1; }
+  .result { margin-top: 16px; padding: 14px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; display: none; white-space: pre-line; line-height: 1.6; }
+  .result strong { color: #38bdf8; }
+  .ok { color: #4ade80; } .warn { color: #facc15; } .bad { color: #f87171; }
+  footer { text-align: center; color: #64748b; font-size: 13px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador Logística</h1>
+  <p>OTIF &bull; Recebimento por ASN &bull; Investigação de incidentes no WMS — dados simulados, para demonstração</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>1. Calculadora de OTIF</h2>
+    <p>Insira os números do período e veja o OTIF, a entrega no prazo e a entrega completa.</p>
+    <label>Total de pedidos no período</label>
+    <input id="otif-total" type="number" min="1" value="100">
+    <label>Pedidos entregues no prazo</label>
+    <input id="otif-prazo" type="number" min="0" value="92">
+    <label>Pedidos entregues completos</label>
+    <input id="otif-completo" type="number" min="0" value="90">
+    <label>Pedidos no prazo E completos</label>
+    <input id="otif-ambos" type="number" min="0" value="87">
+    <button onclick="calcOtif()">Calcular OTIF</button>
+    <div id="otif-result" class="result"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Conferência de recebimento por ASN</h2>
+    <p>Compare a quantidade prevista na ASN com a quantidade recebida.</p>
+    <label>Quantidade prevista na ASN</label>
+    <input id="asn-previsto" type="number" min="0" value="120">
+    <label>Quantidade recebida (conferência)</label>
+    <input id="asn-recebido" type="number" min="0" value="115">
+    <button onclick="calcAsn()">Conferir recebimento</button>
+    <div id="asn-result" class="result"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Investigação de incidente no WMS</h2>
+    <p>Escolha o sintoma e siga o roteiro de causa raiz.</p>
+    <label>Sintoma observado</label>
+    <select id="inc-sintoma">
+      <option value="separacao">Erro de separação (item errado / quantidade errada)</option>
+      <option value="inventario">Divergência de inventário</option>
+      <option value="embarque">Embarque não fecha / shipmentConfirm com erro</option>
+      <option value="endereco">Endereço de putaway divergente</option>
+    </select>
+    <button onclick="investigar()">Ver roteiro de investigação</button>
+    <div id="inc-result" class="result"></div>
+  </section>
+
+</main>
+<footer>Projeto de demonstração — William Augusto da Cruz • Dados simulados, sem dados reais de empresas.</footer>
+
+<script>
+function show(id, html) {
+  const el = document.getElementById(id);
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+function pct(n, d) { return d > 0 ? (n / d * 100) : 0; }
+function classe(v) {
+  if (v >= 95) return '<span class="ok">Excelente (≥ 95%)</span>';
+  if (v >= 90) return '<span class="warn">Atenção (90% a 94,9%)</span>';
+  return '<span class="bad">Crítico (&lt; 90%)</span>';
+}
+function calcOtif() {
+  const total = +document.getElementById('otif-total').value;
+  const prazo = +document.getElementById('otif-prazo').value;
+  const completo = +document.getElementById('otif-completo').value;
+  const ambos = +document.getElementById('otif-ambos').value;
+  if (!total || total <= 0) { show('otif-result', 'Informe um total de pedidos maior que zero.'); return; }
+  if (prazo > total || completo > total || ambos > total) { show('otif-result', 'Os valores não podem ser maiores que o total de pedidos.'); return; }
+  const pPrazo = pct(prazo, total), pComp = pct(completo, total), otif = pct(ambos, total);
+  show('otif-result',
+    '<strong>Entrega no prazo:</strong> ' + pPrazo.toFixed(1) + '% (' + prazo + '/' + total + ')\n' +
+    '<strong>Entrega completa:</strong> ' + pComp.toFixed(1) + '% (' + completo + '/' + total + ')\n' +
+    '<strong>OTIF:</strong> ' + otif.toFixed(1) + '% (' + ambos + '/' + total + ') — ' + classe(otif) + '\n' +
+    (otif < 90 ? 'Ação sugerida: verificar os pedidos fora do OTIF por causa — atraso, falta ou erro de separação — antes de tratar o indicador como um todo.' : 'Ação sugerida: manter o acompanhamento diário e registrar as exceções para não perder a causa quando o indicador cair.'));
+}
+function calcAsn() {
+  const previsto = +document.getElementById('asn-previsto').value;
+  const recebido = +document.getElementById('asn-recebido').value;
+  const dif = recebido - previsto;
+  const pDif = previsto > 0 ? (dif / previsto * 100) : 0;
+  let status, acao;
+  if (dif === 0) { status = '<span class="ok">Recebimento conforme — sem divergência.</span>'; acao = 'Liberar para putaway no endereço dirigido.'; }
+  else if (dif < 0) { status = '<span class="warn">Falta de ' + Math.abs(dif) + ' unidades (' + pDif.toFixed(1) + '%).</span>'; acao = 'Registrar a divergência, conferir a contagem e acionar o fornecedor / transportador antes de liberar o restante.'; }
+  else { status = '<span class="warn">Sobra de ' + dif + ' unidades (+' + pDif.toFixed(1) + '%).</span>'; acao = 'Segregar a sobra, conferir a ASN e o romaneio e não endereçar até confirmar a origem.'; }
+  show('asn-result', '<strong>Previsto na ASN:</strong> ' + previsto + '\n<strong>Recebido:</strong> ' + recebido + '\n<strong>Divergência:</strong> ' + dif + ' unidades\n' + status + '\n<strong>Próximo passo:</strong> ' + acao);
+}
+function investigar() {
+  const s = document.getElementById('inc-sintoma').value;
+  const roteiros = {
+    separacao: '1. Conferir a task e o endereço coletado no WMS.\n2. Verificar se o item estava no endereço certo (slotting / inventário do endereço).\n3. Checar a conferência e a pesagem/etiqueta no packing.\n4. Causa provável: endereço errado, item trocado no endereço ou coleta sem conferência.',
+    inventario: '1. Comparar o saldo do sistema com a contagem física do endereço.\n2. Verificar movimentações recentes: putaway, transferência e ajuste.\n3. Checar OLPN/PPK vinculados ao endereço.\n4. Causa provável: movimentação sem confirmação, putaway no endereço errado ou ajuste não registrado.',
+    embarque: '1. Verificar o status do shipment e do release no WMS.\n2. Conferir se todas as OLPNs do embarque foram confirmadas.\n3. Checar divergências de inventário nas OLPNs pendentes.\n4. Causa provável: OLPN pendente, item sem estoque no endereço ou release incompleto.',
+    endereco: '1. Conferir o endereço sugerido pelo WMS (User Directed Putaway) e o endereço real.\n2. Verificar capacidade e giro do endereço de destino.\n3. Checar se houve putaway manual fora da sugestão.\n4. Causa provável: endereço cheio, sugestão ignorada ou cadastro de endereço desatualizado.'
+  };
+  show('inc-result', '<strong>Roteiro de investigação:</strong>\n' + roteiros[s]);
+}
+</script>
+</body>
+</html>
