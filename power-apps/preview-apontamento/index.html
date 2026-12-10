@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prévia — Apontamento de Produtividade — Expedição</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E8EEF5; font-family: 'Segoe UI', Arial, sans-serif; color: #0B1F3A; }
+  .phone { max-width: 420px; margin: 0 auto; background: #F4F7FA; min-height: 100vh; box-shadow: 0 0 24px rgba(11,31,58,.18); display: flex; flex-direction: column; }
+  .demo-bar { background: #F5A623; color: #0B1F3A; font-size: 12px; font-weight: 700; text-align: center; padding: 8px 12px; }
+  header { background: #0B1F3A; color: #fff; padding: 18px 16px 14px; }
+  header h1 { font-size: 19px; }
+  header p { font-size: 12px; color: #B9C8DC; margin-top: 4px; }
+  main { flex: 1; padding: 16px; padding-bottom: 84px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h2 { font-size: 17px; margin-bottom: 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(11,31,58,.07); }
+  .kpi-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .kpi { flex: 1; background: #fff; border-radius: 12px; padding: 12px; border-left: 5px solid #0E9A8B; box-shadow: 0 2px 8px rgba(11,31,58,.07); }
+  .kpi.amber { border-left-color: #F5A623; }
+  .kpi.red { border-left-color: #E4572E; }
+  .kpi .label { font-size: 11px; color: #5B6B7F; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: #5B6B7F; margin-top: 2px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type="text"], input[type="number"], select { width: 100%; padding: 11px; border: 1px solid #C9D4E2; border-radius: 9px; font-size: 15px; background: #fff; color: #0B1F3A; }
+  .btn { display: block; width: 100%; background: #0E9A8B; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 14px; }
+  .btn.navy { background: #0B1F3A; }
+  .btn.ghost { background: #fff; color: #0B1F3A; border: 1px solid #C9D4E2; }
+  .btn:active { opacity: .85; }
+  .result-box { background: #E2F5F1; border-left: 5px solid #0E9A8B; border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+  .result-box.amber { background: #FFF4E5; border-left-color: #F5A623; }
+  .result-box strong { font-size: 20px; display: block; }
+  .result-box span { font-size: 12px; color: #5B6B7F; }
+  .item-row { padding: 10px 0; border-bottom: 1px solid #E8EEF5; }
+  .item-row:last-child { border-bottom: none; }
+  .item-row strong { font-size: 14px; }
+  .item-row span { font-size: 12px; color: #5B6B7F; display: block; margin-top: 2px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 20px; white-space: nowrap; }
+  .badge.ok { background: #E2F5F1; color: #0B7E72; }
+  .badge.low { background: #FDECEA; color: #B03A1E; }
+  .bar { height: 8px; background: #E8EEF5; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: #0E9A8B; border-radius: 6px; }
+  .bar.low > div { background: #E4572E; }
+  .hint { font-size: 12px; color: #5B6B7F; margin-top: 8px; line-height: 1.5; }
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; background: #fff; border-top: 1px solid #E8EEF5; display: flex; }
+  nav button { flex: 1; background: none; border: none; padding: 12px 4px 14px; font-size: 11px; font-weight: 700; color: #5B6B7F; cursor: pointer; }
+  nav button.active { color: #0E9A8B; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="demo-bar">Prévia demonstrativa — o app real é o arquivo .msapp no GitHub</div>
+  <header>
+    <h1>📦 Apontamento de Produtividade</h1>
+    <p>Expedição — dados simulados</p>
+  </header>
+  <main>
+    <!-- INÍCIO -->
+    <section class="screen active" id="scr-inicio">
+      <h2>Início — hoje, 10/12/2026</h2>
+      <div class="kpi-row">
+        <div class="kpi"><div class="label">Volume do dia</div><div class="value" id="kpi-volume">0</div><div class="sub">unidades expedidas</div></div>
+        <div class="kpi amber"><div class="label">Produtividade média</div><div class="value" id="kpi-media">0</div><div class="sub">un/h no dia</div></div>
+      </div>
+      <div class="card">
+        <h2>Apontamentos de hoje</h2>
+        <div id="lista-hoje"></div>
+      </div>
+      <button class="btn" onclick="showScreen('apontar')">+ Novo apontamento</button>
+    </section>
+
+    <!-- APONTAR -->
+    <section class="screen" id="scr-apontar">
+      <h2>Apontar produção</h2>
+      <div class="card">
+        <label for="sel-operador">Operador</label>
+        <select id="sel-operador"></select>
+        <label for="sel-turno">Turno</label>
+        <select id="sel-turno">
+          <option>Manhã (06h–14h)</option>
+          <option>Tarde (14h–22h)</option>
+          <option>Noite (22h–06h)</option>
+        </select>
+        <label for="sel-processo">Processo</label>
+        <select id="sel-processo" onchange="atualizarMeta()"></select>
+        <label for="inp-volumes">Volumes produzidos (un)</label>
+        <input type="number" id="inp-volumes" min="0" placeholder="Ex.: 850" oninput="calcularProdutividade()">
+        <label for="inp-horas">Horas trabalhadas</label>
+        <input type="number" id="inp-horas" min="0" step="0.5" placeholder="Ex.: 7,5" oninput="calcularProdutividade()">
+        <div class="result-box" id="caixa-resultado" style="display:none">
+          <span>Produtividade calculada</span>
+          <strong id="res-prod">—</strong>
+          <span id="res-meta">—</span>
+        </div>
+        <button class="btn" onclick="salvarApontamento()">Salvar apontamento</button>
+        <p class="hint" id="msg-salvo"></p>
+      </div>
+    </section>
+
+    <!-- RESUMO DIÁRIO -->
+    <section class="screen" id="scr-resumo">
+      <h2>Resumo Diário</h2>
+      <div class="kpi-row">
+        <div class="kpi"><div class="label">Volume total</div><div class="value" id="res-volume">0</div></div>
+        <div class="kpi"><div class="label">Apontamentos</div><div class="value" id="res-qtd">0</div></div>
+      </div>
+      <div class="card">
+        <h2>Todos os apontamentos</h2>
+        <div id="lista-resumo"></div>
+      </div>
+    </section>
+
+    <!-- GARGALOS -->
+    <section class="screen" id="scr-gargalos">
+      <h2>Gargalos — abaixo de 85% da meta</h2>
+      <div class="card">
+        <div id="lista-gargalos"></div>
+      </div>
+      <div class="card">
+        <h2>Como agir</h2>
+        <p class="hint">Processos abaixo de 85% da meta entram na triagem de gargalos: verificar falta de material, endereço de picking, paradas de equipamento e necessidade de reforço de equipe antes do próximo turno.</p>
+      </div>
+    </section>
+  </main>
+  <nav>
+    <button class="active" data-nav="inicio" onclick="showScreen('inicio')">🏠<br>Início</button>
+    <button data-nav="apontar" onclick="showScreen('apontar')">✏️<br>Apontar</button>
+    <button data-nav="resumo" onclick="showScreen('resumo')">📋<br>Resumo</button>
+    <button data-nav="gargalos" onclick="showScreen('gargalos')">⚠️<br>Gargalos</button>
+  </nav>
+</div>
+
+<script>
+var OPERADORES = ['Ana Souza', 'Carlos Mendes', 'Beatriz Lima', 'Diego Ramos', 'Fernanda Alves'];
+var PROCESSOS = [
+  { nome: 'Recebimento', meta: 120 },
+  { nome: 'Picking', meta: 110 },
+  { nome: 'Packing', meta: 95 },
+  { nome: 'Expedição', meta: 130 },
+  { nome: 'Putaway', meta: 100 }
+];
+var APONTAMENTOS = [
+  { operador: 'Ana Souza', turno: 'Manhã (06h–14h)', processo: 'Picking', volumes: 820, horas: 7.5 },
+  { operador: 'Carlos Mendes', turno: 'Manhã (06h–14h)', processo: 'Packing', volumes: 640, horas: 7.5 },
+  { operador: 'Beatriz Lima', turno: 'Tarde (14h–22h)', processo: 'Expedição', volumes: 900, horas: 7 },
+  { operador: 'Diego Ramos', turno: 'Tarde (14h–22h)', processo: 'Putaway', volumes: 610, horas: 7.5 },
+  { operador: 'Fernanda Alves', turno: 'Noite (22h–06h)', processo: 'Recebimento', volumes: 700, horas: 8 }
+];
+
+function metaDe(nome) {
+  for (var i = 0; i < PROCESSOS.length; i++) {
+    if (PROCESSOS[i].nome === nome) return PROCESSOS[i].meta;
+  }
+  return 100;
+}
+
+function produtividade(a) {
+  return a.horas > 0 ? a.volumes / a.horas : 0;
+}
+
+function showScreen(nome) {
+  var telas = document.querySelectorAll('.screen');
+  for (var i = 0; i < telas.length; i++) telas[i].classList.remove('active');
+  document.getElementById('scr-' + nome).classList.add('active');
+  var botoes = document.querySelectorAll('nav button');
+  for (var j = 0; j < botoes.length; j++) {
+    botoes[j].classList.toggle('active', botoes[j].getAttribute('data-nav') === nome);
+  }
+  if (nome === 'inicio') renderInicio();
+  if (nome === 'resumo') renderResumo();
+  if (nome === 'gargalos') renderGargalos();
+  window.scrollTo(0, 0);
+}
+
+function renderInicio() {
+  var volume = 0, horas = 0;
+  for (var i = 0; i < APONTAMENTOS.length; i++) {
+    volume += APONTAMENTOS[i].volumes;
+    horas += APONTAMENTOS[i].horas;
+  }
+  document.getElementById('kpi-volume').textContent = volume.toLocaleString('pt-BR');
+  document.getElementById('kpi-media').textContent = (horas > 0 ? (volume / horas).toFixed(1) : '0') + ' un/h';
+  var html = '';
+  for (var j = 0; j < APONTAMENTOS.length; j++) {
+    var a = APONTAMENTOS[j];
+    var p = produtividade(a);
+    var meta = metaDe(a.processo);
+    var ok = p >= meta * 0.85;
+    html += '<div class="item-row"><strong>' + a.operador + ' — ' + a.processo + '</strong>'
+      + '<span>' + a.turno + ' • ' + a.volumes + ' un em ' + a.horas + ' h • ' + p.toFixed(1) + ' un/h (meta ' + meta + ')</span>'
+      + '<span class="badge ' + (ok ? 'ok' : 'low') + '">' + (ok ? 'Dentro da meta' : 'Abaixo da meta') + '</span></div>';
+  }
+  document.getElementById('lista-hoje').innerHTML = html;
+}
+
+function preencherSelects() {
+  var so = document.getElementById('sel-operador');
+  for (var i = 0; i < OPERADORES.length; i++) {
+    var o = document.createElement('option');
+    o.textContent = OPERADORES[i];
+    so.appendChild(o);
+  }
+  var sp = document.getElementById('sel-processo');
+  for (var j = 0; j < PROCESSOS.length; j++) {
+    var p = document.createElement('option');
+    p.textContent = PROCESSOS[j].nome + ' (meta ' + PROCESSOS[j].meta + ' un/h)';
+    p.value = PROCESSOS[j].nome;
+    sp.appendChild(p);
+  }
+}
+
+function processoSelecionado() {
+  return document.getElementById('sel-processo').value;
+}
+
+function atualizarMeta() {
+  calcularProdutividade();
+}
+
+function calcularProdutividade() {
+  var v = parseFloat(document.getElementById('inp-volumes').value);
+  var h = parseFloat(document.getElementById('inp-horas').value);
+  var caixa = document.getElementById('caixa-resultado');
+  if (isNaN(v) || isNaN(h) || h <= 0) { caixa.style.display = 'none'; return; }
+  var p = v / h;
+  var meta = metaDe(processoSelecionado());
+  var pct = Math.round(p / meta * 100);
+  document.getElementById('res-prod').textContent = p.toFixed(1) + ' un/h';
+  document.getElementById('res-meta').textContent = 'Meta do processo: ' + meta + ' un/h • ' + pct + '% da meta';
+  caixa.className = 'result-box' + (p >= meta * 0.85 ? '' : ' amber');
+  caixa.style.display = 'block';
+}
+
+function salvarApontamento() {
+  var v = parseFloat(document.getElementById('inp-volumes').value);
+  var h = parseFloat(document.getElementById('inp-horas').value);
+  var msg = document.getElementById('msg-salvo');
+  if (isNaN(v) || isNaN(h) || h <= 0 || v < 0) {
+    msg.textContent = 'Informe volumes e horas válidos antes de salvar.';
+    return;
+  }
+  APONTAMENTOS.push({
+    operador: document.getElementById('sel-operador').value,
+    turno: document.getElementById('sel-turno').value,
+    processo: processoSelecionado(),
+    volumes: v,
+    horas: h
+  });
+  document.getElementById('inp-volumes').value = '';
+  document.getElementById('inp-horas').value = '';
+  document.getElementById('caixa-resultado').style.display = 'none';
+  msg.textContent = 'Apontamento salvo. Veja o resultado no Resumo Diário.';
+  renderInicio();
+}
+
+function renderResumo() {
+  var volume = 0;
+  for (var i = 0; i < APONTAMENTOS.length; i++) volume += APONTAMENTOS[i].volumes;
+  document.getElementById('res-volume').textContent = volume.toLocaleString('pt-BR');
+  document.getElementById('res-qtd').textContent = APONTAMENTOS.length;
+  var html = '';
+  for (var j = 0; j < APONTAMENTOS.length; j++) {
+    var a = APONTAMENTOS[j];
+    var p = produtividade(a);
+    var meta = metaDe(a.processo);
+    var pct = Math.round(p / meta * 100);
+    html += '<div class="item-row"><strong>' + a.operador + ' — ' + a.processo + '</strong>'
+      + '<span>' + a.turno + ' • ' + a.volumes + ' un • ' + a.horas + ' h • ' + p.toFixed(1) + ' un/h (' + pct + '% da meta)</span>'
+      + '<div class="bar' + (pct < 85 ? ' low' : '') + '"><div style="width:' + Math.min(pct, 100) + '%"></div></div></div>';
+  }
+  document.getElementById('lista-resumo').innerHTML = html;
+}
+
+function renderGargalos() {
+  var porProcesso = {};
+  for (var i = 0; i < APONTAMENTOS.length; i++) {
+    var a = APONTAMENTOS[i];
+    if (!porProcesso[a.processo]) porProcesso[a.processo] = { volumes: 0, horas: 0 };
+    porProcesso[a.processo].volumes += a.volumes;
+    porProcesso[a.processo].horas += a.horas;
+  }
+  var html = '', achou = false;
+  for (var nome in porProcesso) {
+    var g = porProcesso[nome];
+    var p = g.horas > 0 ? g.volumes / g.horas : 0;
+    var meta = metaDe(nome);
+    var pct = Math.round(p / meta * 100);
+    if (pct < 85) {
+      achou = true;
+      html += '<div class="item-row"><strong>' + nome + '</strong>'
+        + '<span>' + p.toFixed(1) + ' un/h • meta ' + meta + ' un/h • ' + pct + '% da meta</span>'
+        + '<span class="badge low">Gargalo</span>'
+        + '<div class="bar low"><div style="width:' + Math.min(pct, 100) + '%"></div></div></div>';
+    }
+  }
+  if (!achou) html = '<p class="hint">Nenhum processo abaixo de 85% da meta no recorte atual.</p>';
+  document.getElementById('lista-gargalos').innerHTML = html;
+}
+
+preencherSelects();
+renderInicio();
+</script>
+</body>
+</html>

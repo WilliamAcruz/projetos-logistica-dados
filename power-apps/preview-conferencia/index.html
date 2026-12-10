@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prévia — Conferência de Recebimento por ASN</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E8EEF5; font-family: 'Segoe UI', Arial, sans-serif; color: #0B1F3A; }
+  .phone { max-width: 420px; margin: 0 auto; background: #F4F7FA; min-height: 100vh; box-shadow: 0 0 24px rgba(11,31,58,.18); display: flex; flex-direction: column; }
+  .demo-bar { background: #F5A623; color: #0B1F3A; font-size: 12px; font-weight: 700; text-align: center; padding: 8px 12px; }
+  header { background: #0B1F3A; color: #fff; padding: 18px 16px 14px; }
+  header h1 { font-size: 19px; }
+  header p { font-size: 12px; color: #B9C8DC; margin-top: 4px; }
+  main { flex: 1; padding: 16px; padding-bottom: 84px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h2 { font-size: 17px; margin-bottom: 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(11,31,58,.07); }
+  .kpi-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .kpi { flex: 1; background: #fff; border-radius: 12px; padding: 12px; border-left: 5px solid #0E9A8B; box-shadow: 0 2px 8px rgba(11,31,58,.07); }
+  .kpi.amber { border-left-color: #F5A623; }
+  .kpi.red { border-left-color: #E4572E; }
+  .kpi .label { font-size: 11px; color: #5B6B7F; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .asn-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E8EEF5; cursor: pointer; }
+  .asn-item:last-child { border-bottom: none; }
+  .asn-item strong { font-size: 15px; }
+  .asn-item span { font-size: 12px; color: #5B6B7F; display: block; margin-top: 2px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 20px; white-space: nowrap; }
+  .badge.wait { background: #FFF4E5; color: #8A5A00; }
+  .badge.ok { background: #E2F5F1; color: #0B7E72; }
+  .badge.div { background: #FDECEA; color: #B03A1E; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type="text"], input[type="number"], select { width: 100%; padding: 11px; border: 1px solid #C9D4E2; border-radius: 9px; font-size: 15px; background: #fff; color: #0B1F3A; }
+  .btn { display: block; width: 100%; background: #0E9A8B; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 14px; }
+  .btn.navy { background: #0B1F3A; }
+  .btn.ghost { background: #fff; color: #0B1F3A; border: 1px solid #C9D4E2; }
+  .btn:active { opacity: .85; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #5B6B7F; font-size: 11px; text-transform: uppercase; padding: 6px 4px; border-bottom: 2px solid #E8EEF5; }
+  td { padding: 8px 4px; border-bottom: 1px solid #E8EEF5; }
+  td input { width: 74px; padding: 7px; font-size: 14px; }
+  .flag-ok { color: #0B7E72; font-weight: 700; }
+  .flag-falta { color: #B03A1E; font-weight: 700; }
+  .flag-sobra { color: #8A5A00; font-weight: 700; }
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; background: #fff; border-top: 1px solid #E8EEF5; display: flex; }
+  nav button { flex: 1; background: none; border: none; padding: 12px 4px 14px; font-size: 11px; font-weight: 700; color: #5B6B7F; cursor: pointer; }
+  nav button.active { color: #0E9A8B; }
+  .hint { font-size: 12px; color: #5B6B7F; margin-top: 8px; line-height: 1.5; }
+  .steps { font-size: 13px; line-height: 1.9; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="demo-bar">Prévia demonstrativa — o app real é o arquivo .msapp no GitHub</div>
+  <header>
+    <h1>📦 Conferência de Recebimento</h1>
+    <p>Recebimento por ASN — dados simulados</p>
+  </header>
+  <main>
+    <!-- INÍCIO -->
+    <section class="screen active" id="scr-inicio">
+      <h2>Início</h2>
+      <div class="kpi-row">
+        <div class="kpi"><div class="label">ASNs aguardando</div><div class="value" id="kpi-aguardando">3</div></div>
+        <div class="kpi amber"><div class="label">Com divergência</div><div class="value" id="kpi-diverg">1</div></div>
+      </div>
+      <div class="card">
+        <h2>ASNs de hoje</h2>
+        <div id="lista-asn"></div>
+      </div>
+      <p class="hint">Toque em uma ASN para consultar os itens previstos e iniciar a contagem.</p>
+    </section>
+
+    <!-- CONSULTAR ASN -->
+    <section class="screen" id="scr-consultar">
+      <h2>Consultar ASN</h2>
+      <div class="card">
+        <label for="busca-asn">Número da ASN</label>
+        <input type="text" id="busca-asn" placeholder="Ex.: ASN-100234">
+        <button class="btn" onclick="buscarASN()">Buscar ASN</button>
+        <p class="hint" id="busca-msg">Digite o número da ASN e toque em Buscar ASN.</p>
+      </div>
+      <div class="card" id="card-asn" style="display:none">
+        <h2 id="asn-titulo"></h2>
+        <p class="hint" id="asn-info"></p>
+        <table>
+          <thead><tr><th>Item</th><th>SKU</th><th>Previsto</th></tr></thead>
+          <tbody id="asn-itens"></tbody>
+        </table>
+        <button class="btn navy" onclick="irParaContagem()">Iniciar contagem</button>
+      </div>
+    </section>
+
+    <!-- CONTAGEM -->
+    <section class="screen" id="scr-contagem">
+      <h2>Contagem</h2>
+      <div class="card">
+        <h2 id="cont-titulo"></h2>
+        <p class="hint">Informe a quantidade contada de cada item. A divergência é calculada na hora.</p>
+        <table>
+          <thead><tr><th>Item</th><th>Previsto</th><th>Contado</th><th>Divergência</th></tr></thead>
+          <tbody id="cont-itens"></tbody>
+        </table>
+        <button class="btn" onclick="finalizarContagem()">Finalizar contagem</button>
+      </div>
+    </section>
+
+    <!-- RESUMO -->
+    <section class="screen" id="scr-resumo">
+      <h2>Resumo de Divergências</h2>
+      <div class="kpi-row">
+        <div class="kpi red"><div class="label">Falta (un)</div><div class="value" id="res-falta">0</div></div>
+        <div class="kpi amber"><div class="label">Sobra (un)</div><div class="value" id="res-sobra">0</div></div>
+        <div class="kpi"><div class="label">Itens OK</div><div class="value" id="res-ok">0</div></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Item</th><th>Previsto</th><th>Contado</th><th>Status</th></tr></thead>
+          <tbody id="res-itens"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Próximos passos</h2>
+        <ol class="steps">
+          <li>Registrar a divergência no sistema (task de incidente).</li>
+          <li>Separar os itens com falta ou sobra na área de divergência.</li>
+          <li>Avisar o responsável pelo recebimento para acionar o fornecedor.</li>
+          <li>Só liberar o putaway após a conferência final.</li>
+        </ol>
+      </div>
+      <button class="btn ghost" onclick="showScreen('inicio')">Voltar ao início</button>
+    </section>
+  </main>
+  <nav>
+    <button class="active" data-nav="inicio" onclick="showScreen('inicio')">🏠<br>Início</button>
+    <button data-nav="consultar" onclick="showScreen('consultar')">🔍<br>Consultar</button>
+    <button data-nav="contagem" onclick="showScreen('contagem')">🧮<br>Contagem</button>
+    <button data-nav="resumo" onclick="showScreen('resumo')">⚠️<br>Divergências</button>
+  </nav>
+</div>
+
+<script>
+var ASNS = [
+  { numero: 'ASN-100234', fornecedor: 'Distribuidora Horizonte Ltda', data: '10/12/2026', status: 'aguardando',
+    itens: [
+      { sku: 'SKU-1001', desc: 'Caixa organizadora 40L', previsto: 120 },
+      { sku: 'SKU-1002', desc: 'Fita adesiva 48mm', previsto: 300 },
+      { sku: 'SKU-1003', desc: 'Etiqueta térmica 100x150', previsto: 500 }
+    ] },
+  { numero: 'ASN-100235', fornecedor: 'Logística Sul Transportes', data: '10/12/2026', status: 'aguardando',
+    itens: [
+      { sku: 'SKU-2001', desc: 'Palete PBR', previsto: 40 },
+      { sku: 'SKU-2002', desc: 'Filme stretch 500mm', previsto: 80 }
+    ] },
+  { numero: 'ASN-100236', fornecedor: 'Embalagens Norte S.A.', data: '09/12/2026', status: 'divergencia',
+    itens: [
+      { sku: 'SKU-3001', desc: 'Caixa de papelão 30x20x15', previsto: 1000 },
+      { sku: 'SKU-3002', desc: 'Cantoneira de proteção', previsto: 200 }
+    ] }
+];
+var selecionada = ASNS[0];
+var contados = {};
+
+function showScreen(nome) {
+  var telas = document.querySelectorAll('.screen');
+  for (var i = 0; i < telas.length; i++) telas[i].classList.remove('active');
+  document.getElementById('scr-' + nome).classList.add('active');
+  var botoes = document.querySelectorAll('nav button');
+  for (var j = 0; j < botoes.length; j++) {
+    botoes[j].classList.toggle('active', botoes[j].getAttribute('data-nav') === nome);
+  }
+  if (nome === 'inicio') renderLista();
+  if (nome === 'resumo') renderResumo();
+  window.scrollTo(0, 0);
+}
+
+function badge(status) {
+  if (status === 'aguardando') return '<span class="badge wait">Aguardando</span>';
+  if (status === 'divergencia') return '<span class="badge div">Divergência</span>';
+  return '<span class="badge ok">Conferido</span>';
+}
+
+function renderLista() {
+  var html = '';
+  for (var i = 0; i < ASNS.length; i++) {
+    var a = ASNS[i];
+    var total = 0;
+    for (var k = 0; k < a.itens.length; k++) total += a.itens[k].previsto;
+    html += '<div class="asn-item" onclick="selecionarASN(' + i + ')">'
+      + '<div><strong>' + a.numero + '</strong><span>' + a.fornecedor + ' • ' + a.data + ' • ' + total + ' un previstas</span></div>'
+      + badge(a.status) + '</div>';
+  }
+  document.getElementById('lista-asn').innerHTML = html;
+}
+
+function selecionarASN(i) {
+  selecionada = ASNS[i];
+  contados = {};
+  for (var k = 0; k < selecionada.itens.length; k++) contados[k] = '';
+  renderContagem();
+  showScreen('consultar');
+  document.getElementById('busca-asn').value = selecionada.numero;
+  buscarASN();
+}
+
+function buscarASN() {
+  var termo = document.getElementById('busca-asn').value.trim().toUpperCase();
+  var achada = null;
+  for (var i = 0; i < ASNS.length; i++) {
+    if (ASNS[i].numero.toUpperCase() === termo) { achada = ASNS[i]; break; }
+  }
+  var msg = document.getElementById('busca-msg');
+  var card = document.getElementById('card-asn');
+  if (!achada) {
+    card.style.display = 'none';
+    msg.textContent = 'ASN não encontrada. Verifique o número e tente novamente.';
+    return;
+  }
+  selecionada = achada;
+  contados = {};
+  for (var k = 0; k < selecionada.itens.length; k++) contados[k] = '';
+  document.getElementById('asn-titulo').textContent = selecionada.numero;
+  document.getElementById('asn-info').textContent = selecionada.fornecedor + ' • Recebimento previsto em ' + selecionada.data;
+  var html = '';
+  for (var j = 0; j < selecionada.itens.length; j++) {
+    var it = selecionada.itens[j];
+    html += '<tr><td>' + it.desc + '</td><td>' + it.sku + '</td><td>' + it.previsto + '</td></tr>';
+  }
+  document.getElementById('asn-itens').innerHTML = html;
+  card.style.display = 'block';
+  msg.textContent = 'ASN localizada. Confira os itens previstos abaixo.';
+}
+
+function irParaContagem() {
+  renderContagem();
+  showScreen('contagem');
+}
+
+function renderContagem() {
+  document.getElementById('cont-titulo').textContent = 'Contagem — ' + selecionada.numero;
+  var html = '';
+  for (var i = 0; i < selecionada.itens.length; i++) {
+    var it = selecionada.itens[i];
+    html += '<tr><td>' + it.desc + '<br><span style="color:#5B6B7F;font-size:11px">' + it.sku + '</span></td>'
+      + '<td>' + it.previsto + '</td>'
+      + '<td><input type="number" min="0" value="' + contados[i] + '" data-idx="' + i + '" oninput="atualizarContagem(this)"></td>'
+      + '<td id="flag-' + i + '">—</td></tr>';
+  }
+  document.getElementById('cont-itens').innerHTML = html;
+}
+
+function atualizarContagem(input) {
+  var idx = parseInt(input.getAttribute('data-idx'), 10);
+  contados[idx] = input.value;
+  var it = selecionada.itens[idx];
+  var contado = input.value === '' ? null : parseInt(input.value, 10);
+  var cel = document.getElementById('flag-' + idx);
+  if (contado === null || isNaN(contado)) { cel.innerHTML = '—'; return; }
+  var diff = contado - it.previsto;
+  if (diff === 0) cel.innerHTML = '<span class="flag-ok">OK</span>';
+  else if (diff < 0) cel.innerHTML = '<span class="flag-falta">Falta ' + Math.abs(diff) + '</span>';
+  else cel.innerHTML = '<span class="flag-sobra">Sobra ' + diff + '</span>';
+}
+
+function finalizarContagem() {
+  var temDiv = false;
+  for (var i = 0; i < selecionada.itens.length; i++) {
+    var c = contados[i] === '' ? null : parseInt(contados[i], 10);
+    if (c !== null && c !== selecionada.itens[i].previsto) temDiv = true;
+  }
+  selecionada.status = temDiv ? 'divergencia' : 'conferido';
+  renderResumo();
+  showScreen('resumo');
+}
+
+function renderResumo() {
+  var falta = 0, sobra = 0, ok = 0, html = '';
+  for (var i = 0; i < selecionada.itens.length; i++) {
+    var it = selecionada.itens[i];
+    var c = contados[i] === '' || contados[i] === undefined ? null : parseInt(contados[i], 10);
+    var status, cls;
+    if (c === null) { status = 'Não contado'; cls = 'flag-sobra'; }
+    else if (c === it.previsto) { status = 'OK'; cls = 'flag-ok'; ok++; }
+    else if (c < it.previsto) { status = 'Falta ' + (it.previsto - c); cls = 'flag-falta'; falta += it.previsto - c; }
+    else { status = 'Sobra ' + (c - it.previsto); cls = 'flag-sobra'; sobra += c - it.previsto; }
+    html += '<tr><td>' + it.desc + '</td><td>' + it.previsto + '</td><td>' + (c === null ? '—' : c) + '</td><td><span class="' + cls + '">' + status + '</span></td></tr>';
+  }
+  document.getElementById('res-falta').textContent = falta;
+  document.getElementById('res-sobra').textContent = sobra;
+  document.getElementById('res-ok').textContent = ok;
+  document.getElementById('res-itens').innerHTML = html;
+}
+
+renderLista();
+</script>
+</body>
+</html>
