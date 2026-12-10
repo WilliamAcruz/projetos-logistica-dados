@@ -30,7 +30,7 @@ Sistema em VBA (Excel) que gera etiquetas de expedição (OLPN), produto e palet
 
 ## Control Tower em Python (Streamlit)
 
-Painel moderno de operações de CD: KPIs, gráficos interativos, filtros por período/turno/processo, alertas de gargalo e exportação em CSV. Ver a pasta [python-cd-control-tower](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/python-cd-control-tower). Para rodar: `pip install -r requirements.txt` e `streamlit run app.py`.
+Painel moderno de operações de CD: KPIs, gráficos interativos, filtros por período/turno/processo, alertas de gargalo e exportação em CSV. Ver a pasta [python-cd-control-tower](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/python-cd-control-tower). **Testar online:** https://m4bqbqjgvklvk3m3u5he75.streamlit.app/ — Para rodar localmente: `pip install -r requirements.txt` e `streamlit run app.py`.
 
 ## Projetos
 
