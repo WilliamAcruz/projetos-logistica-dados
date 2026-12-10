@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Picking e Slotting — Logística</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: #1e293b; padding: 24px; text-align: center; }
+  header h1 { margin: 0 0 8px; font-size: 26px; }
+  header p { margin: 0; color: #94a3b8; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin-top: 0; color: #38bdf8; }
+  label { display: block; margin: 12px 0 4px; font-size: 14px; color: #cbd5e1; }
+  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-size: 16px; cursor: pointer; }
+  button:hover { background: #0369a1; }
+  .result { margin-top: 16px; padding: 14px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; display: none; white-space: pre-line; line-height: 1.7; }
+  .result strong { color: #38bdf8; }
+  .ok { color: #4ade80; } .warn { color: #facc15; } .bad { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { border: 1px solid #334155; padding: 8px; text-align: center; }
+  th { background: #0f172a; color: #38bdf8; }
+  .map { display: grid; gap: 4px; margin-top: 12px; }
+  .map .row { display: flex; gap: 4px; align-items: center; }
+  .map .lbl { width: 90px; font-size: 12px; color: #94a3b8; text-align: right; flex-shrink: 0; }
+  .cell { flex: 1; height: 26px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: #0f172a; }
+  .cell.A { background: #4ade80; } .cell.B { background: #facc15; } .cell.C { background: #f87171; }
+  .legend { font-size: 13px; color: #cbd5e1; margin-top: 10px; line-height: 1.6; }
+  footer { text-align: center; color: #64748b; font-size: 13px; padding: 20px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de Picking e Slotting</h1>
+  <p>Distância percorrida, tempo de separação e ganho com o slotting por curva ABC — dados simulados, para demonstração</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>Parâmetros da operação</h2>
+    <p>Informe os dados do turno. O cálculo considera que o operador sai da expedição, visita os endereços dos itens do pedido e retorna à expedição.</p>
+    <div class="grid2">
+      <div>
+        <label>Pedidos por turno</label>
+        <input id="pedidos" type="number" min="1" value="40">
+      </div>
+      <div>
+        <label>Itens por pedido (média)</label>
+        <input id="itens" type="number" min="1" value="8">
+      </div>
+      <div>
+        <label>Corredores do armazém</label>
+        <input id="corredores" type="number" min="1" max="20" value="6">
+      </div>
+      <div>
+        <label>Posições por corredor</label>
+        <input id="posicoes" type="number" min="1" max="40" value="12">
+      </div>
+      <div>
+        <label>Distância entre posições (metros)</label>
+        <input id="dist-pos" type="number" min="1" step="0.5" value="3">
+      </div>
+      <div>
+        <label>Distância entre corredores (metros)</label>
+        <input id="dist-cor" type="number" min="1" step="0.5" value="4">
+      </div>
+      <div>
+        <label>Velocidade de deslocamento (km/h)</label>
+        <input id="velocidade" type="number" min="0.5" step="0.1" value="4">
+      </div>
+      <div>
+        <label>Tempo de coleta por item (segundos)</label>
+        <input id="tempo-coleta" type="number" min="1" value="20">
+      </div>
+    </div>
+    <h3 style="color:#38bdf8;margin:20px 0 0;">Curva ABC — participação nas coletas</h3>
+    <div class="grid2">
+      <div>
+        <label>Classe A — % das coletas (alto giro)</label>
+        <input id="pct-a" type="number" min="1" max="98" value="70">
+      </div>
+      <div>
+        <label>Classe B — % das coletas (giro médio)</label>
+        <input id="pct-b" type="number" min="1" max="98" value="20">
+      </div>
+    </div>
+    <p style="font-size:13px;color:#94a3b8;">Classe C completa os 100% restantes (baixo giro). No slotting atual, as classes estão misturadas nos endereços. No slotting otimizado, a classe A fica nos endereços mais próximos da expedição, a B no meio e a C no fundo.</p>
+    <button onclick="simular()">Simular picking</button>
+    <div id="resultado" class="result"></div>
+  </section>
+
+  <section class="card" id="mapa-card" style="display:none;">
+    <h2>Mapa de slotting sugerido (otimizado)</h2>
+    <p>Expedição na parte superior. Cada célula é um endereço: <b style="color:#4ade80;">A</b> = alto giro, <b style="color:#facc15;">B</b> = giro médio, <b style="color:#f87171;">C</b> = baixo giro.</p>
+    <div id="mapa" class="map"></div>
+    <p class="legend">A proporção de endereços por classe segue a curva ABC informada: itens de maior giro ocupam os endereços mais próximos da expedição, encurtando o deslocamento por pedido.</p>
+  </section>
+
+</main>
+<footer>Simulador demonstrativo — valores simulados, sem dados reais de empresa. Cálculo: distância de ida e volta à expedição + deslocamento entre endereços; tempo = distância ÷ velocidade + coleta por item.</footer>
+
+<script>
+// Gerador pseudoaleatório com semente fixa, para o resultado ser reproduzível
+function rng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function num(id, padrao) {
+  const v = parseFloat(document.getElementById(id).value);
+  return (isFinite(v) && v > 0) ? v : padrao;
+}
+
+function fmt(n, casas) { return n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }); }
+function fmtTempo(min) {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h > 0 ? h + ' h ' + m + ' min' : m + ' min';
+}
+
+// Distância (m) de um endereço até a expedição: corredor + posição
+function distEndereco(corredor, posicao, distCor, distPos) {
+  return corredor * distCor + posicao * distPos;
+}
+
+// Simula a rota de um pedido: sorteia as classes dos itens e os endereços visitados
+function simularCenario(rand, nPedidos, itensPorPedido, corredores, posicoes, distCor, distPos, classes, otimizado) {
+  // Monta a lista de endereços com a classe de cada um
+  const enderecos = [];
+  for (let c = 0; c < corredores; c++) {
+    for (let p = 0; p < posicoes; p++) {
+      enderecos.push({ corredor: c, posicao: p, dist: distEndereco(c, p, distCor, distPos) });
+    }
+  }
+  // Ordena endereços por distância da expedição
+  const ordenados = enderecos.slice().sort(function (a, b) { return a.dist - b.dist; });
+  const totalEnd = ordenados.length;
+  const nA = Math.max(1, Math.round(totalEnd * classes.aEnd));
+  const nB = Math.max(1, Math.round(totalEnd * classes.bEnd));
+  // Atribui a classe a cada endereço
+  const porClasse = { A: [], B: [], C: [] };
+  if (otimizado) {
+    ordenados.forEach(function (e, i) {
+      const cls = i < nA ? 'A' : (i < nA + nB ? 'B' : 'C');
+      porClasse[cls].push(e);
+    });
+  } else {
+    // Slotting atual: classes misturadas aleatoriamente
+    const embaralhados = ordenados.slice();
+    for (let i = embaralhados.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const t = embaralhados[i]; embaralhados[i] = embaralhados[j]; embaralhados[j] = t;
+    }
+    embaralhados.forEach(function (e, i) {
+      const cls = i < nA ? 'A' : (i < nA + nB ? 'B' : 'C');
+      porClasse[cls].push(e);
+    });
+  }
+
+  let distTotal = 0;
+  for (let ped = 0; ped < nPedidos; ped++) {
+    // Sorteia a classe de cada item do pedido conforme a participação nas coletas
+    const visitados = [];
+    for (let it = 0; it < itensPorPedido; it++) {
+      const r = rand();
+      const cls = r < classes.pA ? 'A' : (r < classes.pA + classes.pB ? 'B' : 'C');
+      const lista = porClasse[cls];
+      visitados.push(lista[Math.floor(rand() * lista.length)]);
+    }
+    // Rota: expedição -> endereço mais distante -> volta, passando pelos visitados
+    // Aproximação: ida e volta até o endereço mais distante + deslocamento entre endereços
+    let maior = 0, soma = 0;
+    visitados.forEach(function (e) { soma += e.dist; if (e.dist > maior) maior = e.dist; });
+    distTotal += 2 * maior + 0.35 * soma; // 0,35 pondera o deslocamento interno entre endereços
+  }
+  return distTotal;
+}
+
+function simular() {
+  const pedidos = Math.round(num('pedidos', 40));
+  const itens = Math.round(num('itens', 8));
+  const corredores = Math.min(20, Math.round(num('corredores', 6)));
+  const posicoes = Math.min(40, Math.round(num('posicoes', 12)));
+  const distPos = num('dist-pos', 3);
+  const distCor = num('dist-cor', 4);
+  const velocidade = num('velocidade', 4); // km/h
+  const tempoColeta = num('tempo-coleta', 20); // segundos por item
+  let pA = num('pct-a', 70) / 100;
+  let pB = num('pct-b', 20) / 100;
+  if (pA + pB >= 1) { pB = Math.max(0.01, 1 - pA - 0.01); }
+  const pC = 1 - pA - pB;
+
+  // Endereços por classe no slotting otimizado: A ocupa 20% dos endereços, B 30%, C 50%
+  const classes = { pA: pA, pB: pB, pC: pC, aEnd: 0.20, bEnd: 0.30 };
+
+  const totalItens = pedidos * itens;
+  const distAtual = simularCenario(rng(42), pedidos, itens, corredores, posicoes, distCor, distPos, classes, false);
+  const distOtim = simularCenario(rng(42), pedidos, itens, corredores, posicoes, distCor, distPos, classes, true);
+
+  const velMs = velocidade * 1000 / 3600; // m/s
+  const tempoDeslocAtual = distAtual / velMs / 60; // minutos
+  const tempoDeslocOtim = distOtim / velMs / 60;
+  const tempoColetaMin = totalItens * tempoColeta / 60;
+  const tempoAtual = tempoDeslocAtual + tempoColetaMin;
+  const tempoOtim = tempoDeslocOtim + tempoColetaMin;
+
+  const econDist = distAtual - distOtim;
+  const econPct = distAtual > 0 ? (econDist / distAtual) * 100 : 0;
+  const econTempo = tempoAtual - tempoOtim;
+  const prodAtual = tempoAtual > 0 ? totalItens / (tempoAtual / 60) : 0;
+  const prodOtim = tempoOtim > 0 ? totalItens / (tempoOtim / 60) : 0;
+
+  let classificacao = '', classeCss = 'ok';
+  if (econPct >= 20) { classificacao = 'Excelente — o slotting otimizado reduz muito o deslocamento.'; }
+  else if (econPct >= 10) { classificacao = 'Bom — há ganho relevante de deslocamento com o novo slotting.'; classeCss = 'warn'; }
+  else { classificacao = 'Ganho moderado — o layout atual já está próximo do otimizado ou a curva ABC é pouco concentrada.'; classeCss = 'warn'; }
+
+  const el = document.getElementById('resultado');
+  el.style.display = 'block';
+  el.innerHTML =
+    '<strong>Turno simulado:</strong> ' + pedidos + ' pedidos × ' + itens + ' itens = ' + totalItens + ' coletas\n' +
+    '<strong>Curva ABC nas coletas:</strong> A ' + fmt(pA * 100, 0) + '% · B ' + fmt(pB * 100, 0) + '% · C ' + fmt(pC * 100, 0) + '%\n\n' +
+    '<strong>Slotting atual (misturado)</strong>\n' +
+    'Distância total: ' + fmt(distAtual / 1000, 2) + ' km · Tempo de deslocamento: ' + fmtTempo(tempoDeslocAtual) + '\n' +
+    'Tempo total do turno: ' + fmtTempo(tempoAtual) + ' · Produtividade: ' + fmt(prodAtual, 1) + ' itens/hora\n\n' +
+    '<strong>Slotting otimizado (ABC perto da expedição)</strong>\n' +
+    'Distância total: ' + fmt(distOtim / 1000, 2) + ' km · Tempo de deslocamento: ' + fmtTempo(tempoDeslocOtim) + '\n' +
+    'Tempo total do turno: ' + fmtTempo(tempoOtim) + ' · Produtividade: ' + fmt(prodOtim, 1) + ' itens/hora\n\n' +
+    '<strong>Economia por turno:</strong> <span class="' + classeCss + '">' + fmt(econDist / 1000, 2) + ' km (' + fmt(econPct, 1) + '%) e ' + fmtTempo(econTempo) + ' de tempo</span>\n' +
+    '<span class="' + classeCss + '">' + classificacao + '</span>\n\n' +
+    'Próximo passo: aplicar o slotting otimizado aos endereços de classe A e medir o tempo real por pedido antes e depois da mudança.';
+
+  desenharMapa(corredores, posicoes, classes);
+}
+
+function desenharMapa(corredores, posicoes, classes) {
+  const totalEnd = corredores * posicoes;
+  const nA = Math.max(1, Math.round(totalEnd * classes.aEnd));
+  const nB = Math.max(1, Math.round(totalEnd * classes.bEnd));
+  const mapa = document.getElementById('mapa');
+  mapa.innerHTML = '';
+  // Endereços ordenados por distância: preenche corredor a corredor, da expedição para o fundo
+  let idx = 0;
+  for (let c = 0; c < corredores; c++) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = 'Corredor ' + (c + 1);
+    row.appendChild(lbl);
+    for (let p = 0; p < posicoes; p++) {
+      const cls = idx < nA ? 'A' : (idx < nA + nB ? 'B' : 'C');
+      const cell = document.createElement('div');
+      cell.className = 'cell ' + cls;
+      cell.textContent = cls;
+      row.appendChild(cell);
+      idx++;
+    }
+    mapa.appendChild(row);
+  }
+  document.getElementById('mapa-card').style.display = 'block';
+}
+</script>
+</body>
+</html>

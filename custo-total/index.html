@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Custo Total por Pedido — Logística</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: #1e293b; padding: 24px; text-align: center; }
+  header h1 { margin: 0 0 8px; font-size: 26px; }
+  header p { margin: 0; color: #94a3b8; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin-top: 0; color: #38bdf8; }
+  .card h3 { color: #38bdf8; margin-bottom: 4px; }
+  label { display: block; margin: 12px 0 4px; font-size: 14px; color: #cbd5e1; }
+  input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .cenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cenario { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+  button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-size: 16px; cursor: pointer; }
+  button:hover { background: #0369a1; }
+  .result { margin-top: 16px; padding: 14px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; display: none; white-space: pre-line; line-height: 1.7; }
+  .result strong { color: #38bdf8; }
+  .ok { color: #4ade80; } .warn { color: #facc15; } .bad { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { border: 1px solid #334155; padding: 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #0f172a; color: #38bdf8; }
+  td.vencedor { color: #4ade80; font-weight: bold; }
+  footer { text-align: center; color: #64748b; font-size: 13px; padding: 20px; }
+  @media (max-width: 700px) { .grid2, .cenarios { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Calculadora de Custo Total por Pedido</h1>
+  <p>CD distante x CD perto do cliente: frete, armazenagem, estoque, mão de obra e efeito do split payment no caixa — dados simulados, para demonstração</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>Dados comuns aos dois cenários</h2>
+    <div class="grid2">
+      <div>
+        <label>Valor médio do pedido (R$)</label>
+        <input id="valor-pedido" type="number" min="0" step="0.01" value="350">
+      </div>
+      <div>
+        <label>Pedidos por mês</label>
+        <input id="pedidos-mes" type="number" min="1" value="1000">
+      </div>
+      <div>
+        <label>Taxa de antecipação de recebíveis (% ao mês)</label>
+        <input id="taxa-antecip" type="number" min="0" step="0.1" value="2.5">
+      </div>
+      <div>
+        <label>Dias de retenção no split payment (dias)</label>
+        <input id="dias-split" type="number" min="0" value="7">
+      </div>
+    </div>
+    <p style="font-size:13px;color:#94a3b8;">O split payment retém parte do imposto no pagamento: o custo de caixa é calculado sobre o valor do pedido, proporcional aos dias de retenção e à taxa de antecipação.</p>
+  </section>
+
+  <section class="card">
+    <h2>Cenários — custo por pedido (R$)</h2>
+    <div class="cenarios">
+      <div class="cenario">
+        <h3>CD distante — 500 km</h3>
+        <label>Frete por pedido (R$)</label>
+        <input id="a-frete" type="number" min="0" step="0.01" value="42">
+        <label>Armazenagem por pedido (R$)</label>
+        <input id="a-armaz" type="number" min="0" step="0.01" value="6">
+        <label>Estoque parado por pedido (R$)</label>
+        <input id="a-estoque" type="number" min="0" step="0.01" value="18">
+        <label>Mão de obra por pedido (R$)</label>
+        <input id="a-mao" type="number" min="0" step="0.01" value="12">
+        <label>Outros custos por pedido (R$)</label>
+        <input id="a-outros" type="number" min="0" step="0.01" value="4">
+        <label>Prazo de entrega (dias)</label>
+        <input id="a-prazo" type="number" min="0" step="0.5" value="3">
+      </div>
+      <div class="cenario">
+        <h3>CD perto do cliente — 50 km</h3>
+        <label>Frete por pedido (R$)</label>
+        <input id="b-frete" type="number" min="0" step="0.01" value="14">
+        <label>Armazenagem por pedido (R$)</label>
+        <input id="b-armaz" type="number" min="0" step="0.01" value="11">
+        <label>Estoque parado por pedido (R$)</label>
+        <input id="b-estoque" type="number" min="0" step="0.01" value="7">
+        <label>Mão de obra por pedido (R$)</label>
+        <input id="b-mao" type="number" min="0" step="0.01" value="12">
+        <label>Outros custos por pedido (R$)</label>
+        <input id="b-outros" type="number" min="0" step="0.01" value="4">
+        <label>Prazo de entrega (dias)</label>
+        <input id="b-prazo" type="number" min="0" step="0.5" value="1">
+      </div>
+    </div>
+    <button onclick="calcular()">Comparar cenários</button>
+    <div id="resultado" class="result"></div>
+    <div id="tabela-wrap" style="display:none;">
+      <table id="tabela">
+        <thead>
+          <tr><th>Componente (R$ por pedido)</th><th>CD distante</th><th>CD perto</th><th>Diferença</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+<footer>Calculadora demonstrativa — valores simulados, sem dados reais de empresa. Custo de caixa do split payment = valor do pedido × taxa mensal ÷ 30 × dias de retenção.</footer>
+
+<script>
+function num(id, padrao) {
+  const v = parseFloat(document.getElementById(id).value);
+  return (isFinite(v) && v >= 0) ? v : padrao;
+}
+function brl(n) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function fmt(n, casas) { return n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }); }
+
+function lerCenario(p) {
+  return {
+    frete: num(p + '-frete', 0),
+    armaz: num(p + '-armaz', 0),
+    estoque: num(p + '-estoque', 0),
+    mao: num(p + '-mao', 0),
+    outros: num(p + '-outros', 0),
+    prazo: num(p + '-prazo', 1)
+  };
+}
+
+function calcular() {
+  const valorPedido = num('valor-pedido', 350);
+  const pedidosMes = Math.round(num('pedidos-mes', 1000));
+  const taxaAntecip = num('taxa-antecip', 2.5) / 100; // ao mês
+  const diasSplit = num('dias-split', 7);
+
+  // Custo de caixa do split payment por pedido (igual nos dois cenários, pois depende do valor e do prazo de retenção)
+  const custoSplit = valorPedido * taxaAntecip / 30 * diasSplit;
+
+  const a = lerCenario('a');
+  const b = lerCenario('b');
+
+  function total(c) { return c.frete + c.armaz + c.estoque + c.mao + c.outros + custoSplit; }
+  const totalA = total(a), totalB = total(b);
+  const dif = totalA - totalB;
+  const difMes = dif * pedidosMes;
+  const margemA = valorPedido > 0 ? (valorPedido - totalA) / valorPedido * 100 : 0;
+  const margemB = valorPedido > 0 ? (valorPedido - totalB) / valorPedido * 100 : 0;
+
+  const linhas = [
+    ['Frete', a.frete, b.frete],
+    ['Armazenagem', a.armaz, b.armaz],
+    ['Estoque parado', a.estoque, b.estoque],
+    ['Mão de obra', a.mao, b.mao],
+    ['Outros', a.outros, b.outros],
+    ['Custo de caixa (split payment)', custoSplit, custoSplit]
+  ];
+
+  const tbody = document.querySelector('#tabela tbody');
+  tbody.innerHTML = '';
+  linhas.forEach(function (l) {
+    const tr = document.createElement('tr');
+    const d = l[1] - l[2];
+    tr.innerHTML = '<td>' + l[0] + '</td><td>' + brl(l[1]) + '</td><td>' + brl(l[2]) + '</td><td>' + (d >= 0 ? '+' : '') + brl(d) + '</td>';
+    tbody.appendChild(tr);
+  });
+  const trTotal = document.createElement('tr');
+  trTotal.innerHTML = '<td><strong>Custo total por pedido</strong></td><td><strong>' + brl(totalA) + '</strong></td><td><strong>' + brl(totalB) + '</strong></td><td><strong>' + (dif >= 0 ? '+' : '') + brl(dif) + '</strong></td>';
+  tbody.appendChild(trTotal);
+  document.getElementById('tabela-wrap').style.display = 'block';
+
+  let vencedor, conclusao, css;
+  if (Math.abs(dif) < 0.01) {
+    vencedor = 'Empate no custo total por pedido.';
+    conclusao = 'Com custos iguais, o prazo de entrega decide: o cenário com menor prazo entrega melhor experiência ao cliente.';
+    css = 'warn';
+  } else if (dif > 0) {
+    vencedor = 'O CD perto do cliente tem o menor custo total por pedido.';
+    conclusao = 'A economia é de ' + brl(dif) + ' por pedido, ou ' + brl(difMes) + ' por mês com ' + pedidosMes.toLocaleString('pt-BR') + ' pedidos. O aluguel maior do CD perto é compensado pelo frete menor e pelo giro de estoque mais rápido.';
+    css = 'ok';
+  } else {
+    vencedor = 'O CD distante tem o menor custo total por pedido.';
+    conclusao = 'A economia é de ' + brl(-dif) + ' por pedido, ou ' + brl(-difMes) + ' por mês. Atenção ao prazo maior (' + fmt(a.prazo, 1) + ' dias contra ' + fmt(b.prazo, 1) + ' dia(s) do CD perto), que pode pesar na preferência do cliente.';
+    css = 'warn';
+  }
+
+  const el = document.getElementById('resultado');
+  el.style.display = 'block';
+  el.innerHTML =
+    '<strong>CD distante (500 km):</strong> ' + brl(totalA) + ' por pedido · prazo ' + fmt(a.prazo, 1) + ' dia(s) · margem sobre o valor do pedido: ' + fmt(margemA, 1) + '%\n' +
+    '<strong>CD perto (50 km):</strong> ' + brl(totalB) + ' por pedido · prazo ' + fmt(b.prazo, 1) + ' dia(s) · margem sobre o valor do pedido: ' + fmt(margemB, 1) + '%\n' +
+    '<strong>Custo de caixa do split payment:</strong> ' + brl(custoSplit) + ' por pedido (' + fmt(diasSplit, 0) + ' dias de retenção a ' + fmt(taxaAntecip * 100, 1) + '% ao mês)\n\n' +
+    '<span class="' + css + '"><strong>' + vencedor + '</strong></span>\n' +
+    conclusao + '\n\n' +
+    'A conta que vale é o custo total por pedido entregue no prazo — transporte, armazenagem, estoque e o efeito do split payment no caixa.';
+}
+</script>
+</body>
+</html>
