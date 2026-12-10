@@ -28,6 +28,10 @@ Aplicações interativas em HTML/JavaScript, sem backend, com dados simulados.
 
 Sistema em VBA (Excel) que gera etiquetas de expedição (OLPN), produto e palete em ZPL e envia para impressora Zebra. Ver a pasta [vba-zpl](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/vba-zpl).
 
+## Control Tower em Python (Streamlit)
+
+Painel moderno de operações de CD: KPIs, gráficos interativos, filtros por período/turno/processo, alertas de gargalo e exportação em CSV. Ver a pasta [python-cd-control-tower](https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/python-cd-control-tower). Para rodar: `pip install -r requirements.txt` e `streamlit run app.py`.
+
 ## Projetos
 
 ### 1. Recebimento por ASN
