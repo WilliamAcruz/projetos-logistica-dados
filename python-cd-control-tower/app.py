@@ -80,7 +80,20 @@ CSS = f"""
     [data-testid="stSidebar"] .stSelectbox label,
     [data-testid="stSidebar"] .stMultiSelect label,
     [data-testid="stSidebar"] .stDateInput label {{ color: #B9C8DC !important; }}
-    h1, h2, h3 {{ color: {AZUL_MARINHO}; }}
+    h1, h2, h3,
+    [data-testid="stHeading"] h1, [data-testid="stHeading"] h2, [data-testid="stHeading"] h3,
+    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {{
+        color: {AZUL_MARINHO} !important; font-weight: 700 !important;
+    }}
+    [data-testid="stTabs"] button p {{
+        color: {CINZA_TEXTO} !important; font-weight: 600 !important;
+    }}
+    [data-testid="stTabs"] button[aria-selected="true"] p {{
+        color: {TEAL} !important; font-weight: 700 !important;
+    }}
+    [data-testid="stMetricLabel"] label, [data-testid="stMetricValue"] div {{
+        color: {AZUL_MARINHO} !important;
+    }}
     .kpi-card {{
         background: #FFFFFF;
         border-radius: 14px;
@@ -117,6 +130,30 @@ CSS = f"""
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
+
+
+def estilizar(fig):
+    """Aplica contraste forte aos textos dos gráficos (títulos, eixos e legenda)."""
+    cor = "#0B1F3A"
+    fig.update_layout(
+        font=dict(color=cor, size=13),
+        title_font=dict(color=cor, size=15),
+        legend=dict(font=dict(color=cor, size=12)),
+        xaxis=dict(
+            tickfont=dict(color=cor, size=12),
+            title_font=dict(color=cor, size=13),
+        ),
+        yaxis=dict(
+            tickfont=dict(color=cor, size=12),
+            title_font=dict(color=cor, size=13),
+        ),
+    )
+    return fig
+
+
+# ---------------------------------------------------------------------------
+# Dados (com atualização sob demanda)
+# ---------------------------------------------------------------------------
 
 
 def kpi_card(label: str, value: str, sub: str, estilo: str = "") -> str:
@@ -260,7 +297,7 @@ with aba_visao:
         plot_bgcolor="white", paper_bgcolor="white",
         legend=dict(orientation="h", y=1.1),
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(estilizar(fig), width="stretch")
 
     st.subheader("Evolução diária do volume")
     diario = df.groupby("data").agg(
@@ -274,7 +311,7 @@ with aba_visao:
     )
     fig2.update_layout(plot_bgcolor="white", paper_bgcolor="white",
                         legend=dict(orientation="h", y=1.1))
-    st.plotly_chart(fig2, width="stretch")
+    st.plotly_chart(estilizar(fig2), width="stretch")
 
     st.subheader("Desempenho por processo")
     st.dataframe(
@@ -305,7 +342,7 @@ with aba_prod:
         labels={"produtividade": "Unidades/hora", "turno": "Turno"},
     )
     fig3.update_layout(plot_bgcolor="white", paper_bgcolor="white", showlegend=False)
-    st.plotly_chart(fig3, width="stretch")
+    st.plotly_chart(estilizar(fig3), width="stretch")
 
     st.subheader("Produtividade por processo")
     fig4 = px.bar(
@@ -315,7 +352,7 @@ with aba_prod:
         labels={"produtividade": "Unidades/hora", "processo": "Processo"},
     )
     fig4.update_layout(plot_bgcolor="white", paper_bgcolor="white")
-    st.plotly_chart(fig4, width="stretch")
+    st.plotly_chart(estilizar(fig4), width="stretch")
 
 with aba_exp:
     st.subheader("OTIF — tendência diária")
@@ -332,7 +369,7 @@ with aba_exp:
     fig5.add_hline(y=95, line_dash="dash", line_color=AMBAR,
                     annotation_text="Meta 95%")
     fig5.update_layout(plot_bgcolor="white", paper_bgcolor="white")
-    st.plotly_chart(fig5, width="stretch")
+    st.plotly_chart(estilizar(fig5), width="stretch")
 
     col_a, col_b, col_c = st.columns(3)
     col_a.metric("Pedidos no período", f"{int(df['pedidos'].sum()):,}".replace(",", "."))
