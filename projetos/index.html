@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projetos — Logística e Dados | William Augusto da Cruz</title>
+<meta name="description" content="Projetos de logística e dados de William Augusto da Cruz — Power Apps, simuladores, dashboards e painéis em Python. Todos com dados simulados e abertura direta no navegador.">
+<style>
+  :root{
+    --navy:#0B1F3A;
+    --navy-2:#122B4D;
+    --teal:#0E9594;
+    --teal-dark:#0B7A79;
+    --amber:#F2A007;
+    --bg:#F4F6FA;
+    --card:#FFFFFF;
+    --text:#1B2A3F;
+    --muted:#5A6B80;
+    --border:#DDE5EF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 70%,#173A66 100%);
+    color:#fff;
+    padding:44px 20px 36px;
+    text-align:center;
+  }
+  header .kicker{
+    display:inline-block;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--amber);
+    border:1px solid rgba(242,160,7,.55);
+    border-radius:999px;
+    padding:4px 14px;
+    margin-bottom:16px;
+  }
+  header h1{
+    font-size:clamp(26px,5vw,40px);
+    font-weight:800;
+    letter-spacing:-.01em;
+    margin-bottom:10px;
+  }
+  header .subtitle{
+    font-size:clamp(15px,2.6vw,18px);
+    color:#C7D5E8;
+    max-width:640px;
+    margin:0 auto 8px;
+  }
+  header .note{
+    font-size:14px;
+    color:#9FB4CE;
+    max-width:560px;
+    margin:0 auto;
+  }
+  main{
+    max-width:980px;
+    margin:0 auto;
+    padding:28px 18px 48px;
+  }
+  section{margin-bottom:38px}
+  section > h2{
+    font-size:20px;
+    font-weight:800;
+    color:var(--navy);
+    margin-bottom:6px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  section > h2::before{
+    content:"";
+    width:6px;height:22px;
+    border-radius:3px;
+    background:var(--teal);
+    flex:none;
+  }
+  section.featured > h2::before{background:var(--amber)}
+  section .section-note{
+    color:var(--muted);
+    font-size:14px;
+    margin-bottom:16px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+    gap:16px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    text-decoration:none;
+    color:inherit;
+    transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+  }
+  .card:hover,.card:focus-visible{
+    transform:translateY(-3px);
+    box-shadow:0 10px 24px rgba(11,31,58,.12);
+    border-color:var(--teal);
+    outline:none;
+  }
+  section.featured .card{
+    border-color:rgba(242,160,7,.65);
+    box-shadow:0 4px 14px rgba(242,160,7,.14);
+  }
+  .card .tag{
+    align-self:flex-start;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--teal-dark);
+    background:rgba(14,149,148,.10);
+    border-radius:999px;
+    padding:3px 10px;
+  }
+  section.featured .card .tag{
+    color:#9A6700;
+    background:rgba(242,160,7,.16);
+  }
+  .card h3{
+    font-size:17px;
+    font-weight:700;
+    color:var(--navy);
+    line-height:1.35;
+  }
+  .card p{
+    font-size:14px;
+    color:var(--muted);
+    flex:1;
+  }
+  .card .open{
+    align-self:flex-start;
+    margin-top:6px;
+    background:var(--teal);
+    color:#fff;
+    font-size:14px;
+    font-weight:700;
+    border-radius:9px;
+    padding:9px 20px;
+    transition:background .15s ease;
+  }
+  .card:hover .open,.card:focus-visible .open{background:var(--teal-dark)}
+  section.featured .card .open{background:var(--amber);color:var(--navy)}
+  section.featured .card:hover .open,
+  section.featured .card:focus-visible .open{background:#D98E04}
+  .wake-note{
+    font-size:13px;
+    color:var(--muted);
+    background:#FFF7E6;
+    border:1px solid #F3DFA8;
+    border-radius:10px;
+    padding:10px 14px;
+    margin-top:16px;
+  }
+  .repo-link{font-size:14px;color:var(--muted);margin-top:16px}
+  .repo-link a{color:var(--teal-dark);font-weight:600}
+  footer{
+    text-align:center;
+    padding:24px 18px 40px;
+    color:var(--muted);
+    font-size:13px;
+  }
+  footer a{color:var(--teal-dark);font-weight:600}
+  @media (max-width:560px){
+    header{padding:36px 16px 30px}
+    main{padding:24px 14px 40px}
+    .grid{grid-template-columns:1fr}
+    .card{padding:18px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="kicker">Portfólio de projetos</span>
+  <h1>Projetos — Logística e Dados</h1>
+  <p class="subtitle">William Augusto da Cruz — Analista de Negócios, Manhattan Active WM, Logística, Supply Chain e Fulfillment.</p>
+  <p class="note">Todos os projetos usam dados simulados e abrem direto no navegador, sem baixar nem instalar nada.</p>
+</header>
+
+<main>
+
+  <!-- 1. Power Apps -->
+  <section class="featured">
+    <h2>Power Apps</h2>
+    <p class="section-note">Aplicativos canvas do Microsoft Power Apps para operações de centro de distribuição, com prévias interativas que abrem na hora.</p>
+    <div class="grid">
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/power-apps/preview-conferencia/">
+        <span class="tag">Power Apps</span>
+        <h3>Conferência de Recebimento por ASN</h3>
+        <p>Consulta da ASN, contagem de itens previsto x contado e resumo de divergências com próximos passos.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/power-apps/preview-apontamento/">
+        <span class="tag">Power Apps</span>
+        <h3>Apontamento de Produtividade — Expedição</h3>
+        <p>Registro por operador, turno e processo, com produtividade calculada, meta e triagem de gargalos.</p>
+        <span class="open">Abrir</span>
+      </a>
+    </div>
+    <p class="repo-link">Os arquivos reais dos apps (formato .msapp, prontos para importar no Power Apps) estão no repositório: <a href="https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/power-apps">github.com/WilliamAcruz/projetos-logistica-dados/power-apps</a>.</p>
+  </section>
+
+  <!-- 2. Simuladores e dashboards -->
+  <section>
+    <h2>Simuladores e dashboards</h2>
+    <p class="section-note">Ferramentas interativas de logística e dados, executadas direto no navegador.</p>
+    <div class="grid">
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/">
+        <span class="tag">Simulador</span>
+        <h3>Simulador Logística — OTIF, ASN e incidentes</h3>
+        <p>Calculadora de OTIF, conferência de recebimento por ASN e roteiro de investigação de incidentes no WMS.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/picking-slotting/">
+        <span class="tag">Simulador</span>
+        <h3>Simulador de picking e slotting</h3>
+        <p>Distância, tempo e produtividade do turno, com comparação de slotting atual x otimizado por curva ABC.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/custo-total/">
+        <span class="tag">Calculadora</span>
+        <h3>Calculadora de custo total por pedido</h3>
+        <p>CD distante x CD perto do cliente, com frete, armazenagem, estoque, mão de obra e custo de caixa.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://williamacruz.github.io/projetos-logistica-dados/inventario/">
+        <span class="tag">Dashboard</span>
+        <h3>Dashboard de inventário e divergências</h3>
+        <p>Acurácia de inventário sistema x contagem, SKUs críticos, filtros e exportação em CSV.</p>
+        <span class="open">Abrir</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 3. Painéis em Python (Streamlit) -->
+  <section>
+    <h2>Painéis em Python (Streamlit)</h2>
+    <p class="section-note">Painéis operacionais em Python, Pandas e Plotly, publicados no Streamlit Community Cloud.</p>
+    <div class="grid">
+      <a class="card" href="https://cb4vxf3mrds54djqsrdul3.streamlit.app/">
+        <span class="tag">Python · Streamlit</span>
+        <h3>Warehouse Intelligence</h3>
+        <p>Produtividade, atingimento do plano, retrabalho e triagem de gargalos, com filtros e exportação.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://m4bqbqjgvklvk3m3u5he75.streamlit.app/">
+        <span class="tag">Python · Streamlit</span>
+        <h3>Torre de Controle do CD</h3>
+        <p>Cartões de KPI, gráficos interativos e abas de visão geral, produtividade, expedição e gargalos.</p>
+        <span class="open">Abrir</span>
+      </a>
+    </div>
+    <p class="wake-note">Observação: esses painéis podem levar alguns segundos para "acordar" no primeiro acesso. Aguardar o carregamento completo.</p>
+  </section>
+
+  <!-- 4. Código e portfólio -->
+  <section>
+    <h2>Código e portfólio</h2>
+    <p class="section-note">Código-fonte, documentação e demais projetos no GitHub.</p>
+    <div class="grid">
+      <a class="card" href="https://github.com/WilliamAcruz">
+        <span class="tag">GitHub</span>
+        <h3>Perfil no GitHub</h3>
+        <p>Todos os repositórios e projetos publicados, com links para testar online.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://github.com/WilliamAcruz/portfolio-william-cruz">
+        <span class="tag">Portfólio</span>
+        <h3>Repositório do portfólio</h3>
+        <p>Experiência, competências, formação e a lista completa de projetos com links.</p>
+        <span class="open">Abrir</span>
+      </a>
+      <a class="card" href="https://github.com/WilliamAcruz/projetos-logistica-dados/tree/main/vba-zpl">
+        <span class="tag">VBA · ZPL</span>
+        <h3>Sistema VBA de etiquetas ZPL</h3>
+        <p>Geração de etiquetas de expedição, produto e palete em ZPL para impressora Zebra, a partir de planilha Excel.</p>
+        <span class="open">Abrir</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  William Augusto da Cruz — Analista de Negócios | Manhattan Active WM, Logística, Supply Chain e Fulfillment<br>
+  <a href="https://github.com/WilliamAcruz">github.com/WilliamAcruz</a>
+</footer>
+
+</body>
+</html>
