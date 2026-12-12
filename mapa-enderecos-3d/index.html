@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa 3D de Endereços — WMS e Gestão de Inventário</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #0b1f3a; color: #e8eef6; }
+  header { background: linear-gradient(90deg, #0b1f3a, #0e4d64); padding: 18px 24px; border-bottom: 3px solid #14b8a6; }
+  header h1 { font-size: 22px; }
+  header p { color: #b9c9dd; font-size: 13px; margin-top: 4px; }
+  .badge { display: inline-block; background: #f59e0b; color: #0b1f3a; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; }
+  main { padding: 18px 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: #9db4cf; margin-top: 2px; }
+  .kpi.teal .value { color: #2dd4bf; } .kpi.amber .value { color: #fbbf24; } .kpi.red .value { color: #f87171; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  select, input[type="search"] { background: #0b1f3a; color: #e8eef6; border: 1px solid #2a4a73; border-radius: 6px; padding: 8px 10px; font-size: 14px; min-width: 140px; }
+  .toggle { display: flex; border: 1px solid #2a4a73; border-radius: 6px; overflow: hidden; }
+  .toggle button { background: #0b1f3a; color: #9db4cf; border: 0; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  .toggle button.active { background: #14b8a6; color: #06281f; font-weight: 700; }
+  .btn { background: #f59e0b; color: #0b1f3a; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: #1e3a5f; color: #e8eef6; }
+  input[type="range"] { width: 140px; accent-color: #14b8a6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin-bottom: 12px; color: #c7d5e8; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid rgba(255,255,255,.25); }
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .canvas-wrap { background: radial-gradient(ellipse at 50% 30%, #173a63, #0b1f3a 75%); border: 1px solid #1e3a5f; border-radius: 10px; padding: 8px; }
+  canvas { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .dica { font-size: 12px; color: #9db4cf; text-align: center; padding: 6px 0 2px; }
+  .painel { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; position: sticky; top: 16px; }
+  .painel h2 { font-size: 16px; margin-bottom: 10px; color: #2dd4bf; }
+  .painel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .painel td { padding: 6px 0; border-bottom: 1px solid #1e3a5f; vertical-align: top; }
+  .painel td:first-child { color: #9db4cf; width: 42%; }
+  .vazio { color: #9db4cf; font-size: 13px; line-height: 1.5; }
+  footer { color: #7e97b5; font-size: 12px; text-align: center; padding: 10px 24px 26px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mapa 3D de Endereços — Centro de Distribuição <span class="badge">DADOS SIMULADOS</span></h1>
+  <p>Visão tridimensional das ruas, níveis e posições do CD: inventário, ocupação, picking e bloqueios.</p>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar">
+    <div class="field">
+      <label>Visão do mapa</label>
+      <div class="toggle">
+        <button id="visao-inventario" class="active" type="button">Inventário</button>
+        <button id="visao-ocupacao" type="button">Ocupação</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="filtro-area">Área</label>
+      <select id="filtro-area">
+        <option value="">CD + Mezanino</option>
+        <option value="cd">Só prateleiras do CD</option>
+        <option value="mezanino">Só mezanino</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filtro-rua">Rua</label>
+      <select id="filtro-rua"><option value="">Todas</option></select>
+    </div>
+    <div class="field">
+      <label for="filtro-nivel">Nível</label>
+      <select id="filtro-nivel"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="filtro-status">Status</label>
+      <select id="filtro-status"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="busca">Buscar endereço ou SKU</label>
+      <input type="search" id="busca" placeholder="Ex.: 03-02-014 ou SKU-1042">
+    </div>
+    <div class="field">
+      <label for="angulo">Girar a câmera</label>
+      <input type="range" id="angulo" min="-60" max="60" value="0">
+    </div>
+    <div class="field">
+      <label for="zoom">Zoom</label>
+      <input type="range" id="zoom" min="50" max="160" value="78">
+    </div>
+    <button class="btn secondary" id="girar-auto" type="button">Girar automaticamente</button>
+    <button class="btn secondary" id="limpar" type="button">Limpar filtros</button>
+    <button class="btn secondary" id="exportar" type="button">Exportar CSV</button>
+    <button class="btn" id="atualizar" type="button">Atualizar dados</button>
+  </section>
+
+  <div class="legend" id="legenda"></div>
+
+  <div class="layout">
+    <section class="canvas-wrap">
+      <canvas id="cena" width="980" height="620"></canvas>
+      <p class="dica">Arraste para girar · clique numa posição para ver o detalhe · filtros destacam e apagam o restante</p>
+    </section>
+    <aside class="painel" id="detalhe">
+      <h2>Detalhe do endereço</h2>
+      <p class="vazio">Clique em uma posição do armazém 3D para ver SKU, saldo, status da contagem, última tarefa e divergência.</p>
+    </aside>
+  </div>
+</main>
+<footer>Projeto demonstrativo de logística e dados — dados 100% simulados, sem informações reais de operação.</footer>
+
+<script>
+"use strict";
+
+let semente = 20261212;
+function aleatorio() {
+  semente = (semente * 1103515245 + 12345) % 2147483648;
+  return semente / 2147483648;
+}
+function escolher(lista) { return lista[Math.floor(aleatorio() * lista.length)]; }
+
+const RUAS = 6, NIVEIS = 5, POSICOES = 12;
+// Mezanino ao lado das prateleiras: 4 andares (L1 térreo, L2, L3, L4), escada no meio.
+const MZ = { x0: 14.2, largura: 7.2, y0: 0.4, profundidade: 10.6, andares: 4, alturaAndar: 1.55, colunas: 6, fileiras: 4 };
+const PRODUTOS = ["Camiseta básica","Calça jeans","Tênis corrida","Vestido floral","Jaqueta corta-vento","Bermuda tactel","Blusa de moletom","Sandália couro","Boné aba curva","Mochila urbana","Relógio digital","Óculos de sol"];
+const OPERADORES = ["OP-101","OP-114","OP-127","OP-132","OP-148","OP-155"];
+const CORES = {
+  finalizada: "#22c55e", andamento: "#facc15", aberta: "#38bdf8", semtarefa: "#d7dee9",
+  ocupado: "#14b8a6", picking: "#f59e0b", livre: "#d7dee9", bloqueado: "#ef4444"
+};
+const ROTULOS = {
+  inventario: { finalizada: "Contagem finalizada", andamento: "Em andamento", aberta: "Tarefa aberta", semtarefa: "Sem tarefa" },
+  ocupacao: { ocupado: "Ocupado", picking: "Picking ativo", livre: "Livre", bloqueado: "Bloqueado" }
+};
+
+let enderecos = [];
+let visao = "inventario";
+let selecionado = null;
+let anguloGraus = 0;
+let zoomPct = 78;
+let girandoAuto = false;
+let caixasDesenhadas = [];
+
+function gerarDados() {
+  enderecos = [];
+  for (let rua = 1; rua <= RUAS; rua++) {
+    for (let nivel = 1; nivel <= NIVEIS; nivel++) {
+      for (let pos = 1; pos <= POSICOES; pos++) {
+        const codigo = String(rua).padStart(2,"0") + "-" + String(nivel).padStart(2,"0") + "-" + String(pos).padStart(3,"0");
+        const r = aleatorio();
+        const ocupacao = r < 0.62 ? "ocupado" : r < 0.78 ? "picking" : r < 0.94 ? "livre" : "bloqueado";
+        const vazio = ocupacao === "livre";
+        const sku = vazio ? "" : "SKU-" + (1000 + Math.floor(aleatorio() * 900));
+        const saldoSistema = vazio ? 0 : 5 + Math.floor(aleatorio() * 240);
+        const rInv = aleatorio();
+        const inventario = vazio && rInv < 0.5 ? "semtarefa"
+          : rInv < 0.55 ? "finalizada" : rInv < 0.75 ? "andamento" : rInv < 0.92 ? "aberta" : "semtarefa";
+        let divergencia = 0;
+        if (inventario === "finalizada" && !vazio && aleatorio() < 0.18) {
+          divergencia = Math.floor(aleatorio() * 9) - 4 || 2;
+        }
+        enderecos.push({
+          codigo, rua, nivel, posicao: pos, ocupacao, inventario, sku,
+          produto: vazio ? "" : escolher(PRODUTOS),
+          saldoSistema,
+          saldoContado: inventario === "finalizada" ? saldoSistema + divergencia : null,
+          divergencia,
+          operador: inventario === "semtarefa" ? "" : escolher(OPERADORES),
+          ultimaTarefa: inventario === "semtarefa" ? "" : "INV-" + (70000 + Math.floor(aleatorio() * 9000)),
+          capacidade: 300, area: "cd"
+        });
+      }
+    }
+  }
+  // Posições de picking do mezanino: L1 (térreo) a L4, escada central divide as fileiras.
+  for (let andar = 1; andar <= MZ.andares; andar++) {
+    for (let fileira = 1; fileira <= MZ.fileiras; fileira++) {
+      for (let pos = 1; pos <= MZ.colunas; pos++) {
+        const codigo = "MZ-L" + andar + "-" + String(fileira).padStart(2,"0") + "-" + String(pos).padStart(3,"0");
+        const r = aleatorio();
+        const ocupacao = r < 0.66 ? "ocupado" : r < 0.84 ? "picking" : r < 0.96 ? "livre" : "bloqueado";
+        const vazio = ocupacao === "livre";
+        const sku = vazio ? "" : "SKU-" + (1000 + Math.floor(aleatorio() * 900));
+        const saldoSistema = vazio ? 0 : 3 + Math.floor(aleatorio() * 90);
+        const rInv = aleatorio();
+        const inventario = vazio && rInv < 0.5 ? "semtarefa"
+          : rInv < 0.58 ? "finalizada" : rInv < 0.78 ? "andamento" : rInv < 0.93 ? "aberta" : "semtarefa";
+        let divergencia = 0;
+        if (inventario === "finalizada" && !vazio && aleatorio() < 0.15) {
+          divergencia = Math.floor(aleatorio() * 7) - 3 || 1;
+        }
+        enderecos.push({
+          codigo, rua: 0, nivel: andar, posicao: pos, fileira, ocupacao, inventario, sku,
+          produto: vazio ? "" : escolher(PRODUTOS),
+          saldoSistema,
+          saldoContado: inventario === "finalizada" ? saldoSistema + divergencia : null,
+          divergencia,
+          operador: inventario === "semtarefa" ? "" : escolher(OPERADORES),
+          ultimaTarefa: inventario === "semtarefa" ? "" : "INV-" + (70000 + Math.floor(aleatorio() * 9000)),
+          capacidade: 120, area: "mezanino"
+        });
+      }
+    }
+  }
+}
+
+function statusDe(e) { return visao === "inventario" ? e.inventario : e.ocupacao; }
+
+function passaFiltro(e) {
+  const area = document.getElementById("filtro-area").value;
+  const rua = document.getElementById("filtro-rua").value;
+  const nivel = document.getElementById("filtro-nivel").value;
+  const status = document.getElementById("filtro-status").value;
+  const busca = document.getElementById("busca").value.trim().toLowerCase();
+  return (!area || e.area === area) &&
+    (!rua || e.area !== "cd" || e.rua === Number(rua)) &&
+    (!nivel || e.nivel === Number(nivel)) &&
+    (!status || statusDe(e) === status) &&
+    (!busca || e.codigo.includes(busca) || e.sku.toLowerCase().includes(busca));
+}
+
+function renderKpis() {
+  const total = enderecos.length;
+  const finalizadas = enderecos.filter(e => e.inventario === "finalizada").length;
+  const comDivergencia = enderecos.filter(e => e.divergencia !== 0).length;
+  const ocupados = enderecos.filter(e => e.ocupacao === "ocupado" || e.ocupacao === "picking").length;
+  const bloqueados = enderecos.filter(e => e.ocupacao === "bloqueado").length;
+  const pct = n => (100 * n / total).toFixed(1).replace(".", ",") + "%";
+  document.getElementById("kpis").innerHTML = [
+    ["Endereços no mapa", total, RUAS + " ruas × " + NIVEIS + " níveis + mezanino L1–L4", ""],
+    ["Contagem finalizada", pct(finalizadas), finalizadas + " de " + total + " endereços", "teal"],
+    ["Divergências encontradas", comDivergencia, "endereços com saldo contado ≠ sistema", comDivergencia ? "amber" : "teal"],
+    ["Ocupação do CD", pct(ocupados), ocupados + " posições com estoque ou picking", ""],
+    ["Endereços bloqueados", bloqueados, "exigem tratativa antes do uso", bloqueados ? "red" : "teal"]
+  ].map(([label, value, sub, cls]) =>
+    '<div class="kpi ' + cls + '"><div class="label">' + label + '</div><div class="value">' + value +
+    '</div><div class="sub">' + sub + "</div></div>").join("");
+}
+
+function sombrear(hex, fator) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * fator));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * fator));
+  const b = Math.min(255, Math.round((n & 255) * fator));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+function projetar(x, y, z, ctx) {
+  const rad = anguloGraus * Math.PI / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const rx = x * cos - y * sin;
+  const ry = x * sin + y * cos;
+  const escala = (zoomPct / 100) * 26;
+  const telaX = ctx.canvas.width / 2 - 60 + (rx - ry) * escala * 0.866;
+  const telaY = 120 + (rx + ry) * escala * 0.5 - z * escala;
+  return [telaX, telaY, rx + ry];
+}
+
+function poligono(ctx, pontos, cor) {
+  ctx.beginPath();
+  ctx.moveTo(pontos[0][0], pontos[0][1]);
+  for (let i = 1; i < pontos.length; i++) ctx.lineTo(pontos[i][0], pontos[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = cor;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(11,31,58,.55)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function linha3d(ctx, a, b, cor, largura) {
+  const pa = projetar(a[0], a[1], a[2], ctx);
+  const pb = projetar(b[0], b[1], b[2], ctx);
+  ctx.beginPath();
+  ctx.moveTo(pa[0], pa[1]);
+  ctx.lineTo(pb[0], pb[1]);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = largura;
+  ctx.stroke();
+}
+
+function desenhar() {
+  const canvas = document.getElementById("cena");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const ruaFiltro = document.getElementById("filtro-rua").value;
+  const temFiltro = document.getElementById("filtro-nivel").value ||
+    document.getElementById("filtro-status").value ||
+    document.getElementById("busca").value.trim();
+
+  // Piso do CD com grade
+  const piso = [[-1.2,-1.2,0],[POSICOES+0.6,-1.2,0],[POSICOES+0.6,RUAS*1.9,0],[-1.2,RUAS*1.9,0]]
+    .map(p => projetar(p[0], p[1], p[2], ctx));
+  poligono(ctx, piso, "#1b3a5f");
+  for (let x = 0; x <= POSICOES; x++) linha3d(ctx, [x,-1.2,0], [x,RUAS*1.9,0], "rgba(157,180,207,.14)", 1);
+  for (let y = 0; y < RUAS; y++) linha3d(ctx, [-1.2,y*1.9,0], [POSICOES+0.6,y*1.9,0], "rgba(157,180,207,.14)", 1);
+
+  // Estrutura das prateleiras: montantes verticais e longarinas por nível
+  for (let rua = 1; rua <= RUAS; rua++) {
+    if (ruaFiltro && rua !== Number(ruaFiltro)) continue;
+    const y = (rua - 1) * 1.9;
+    for (let x = 0; x <= POSICOES; x += 3) {
+      linha3d(ctx, [x, y, 0], [x, y, NIVEIS], "rgba(120,150,190,.5)", 2);
+      linha3d(ctx, [x, y + 0.95, 0], [x, y + 0.95, NIVEIS], "rgba(120,150,190,.35)", 2);
+    }
+    for (let nivel = 0; nivel <= NIVEIS; nivel++) {
+      linha3d(ctx, [0, y, nivel], [POSICOES, y, nivel], "rgba(245,158,11,.45)", 2);
+    }
+  }
+
+  const areaFiltro = document.getElementById("filtro-area").value;
+
+  // ===== Mezanino: lajes L1–L4, pilares, guarda-corpo e escada central =====
+  if (areaFiltro !== "cd") {
+    for (let andar = 0; andar < MZ.andares; andar++) {
+      const z = andar * MZ.alturaAndar;
+      const laje = [[MZ.x0, MZ.y0, z], [MZ.x0 + MZ.largura, MZ.y0, z],
+                    [MZ.x0 + MZ.largura, MZ.y0 + MZ.profundidade, z], [MZ.x0, MZ.y0 + MZ.profundidade, z]]
+        .map(p => projetar(p[0], p[1], p[2], ctx));
+      ctx.globalAlpha = andar === 0 ? 0.9 : 0.35;
+      poligono(ctx, laje, andar === 0 ? "#23456e" : "#2b5a8a");
+      ctx.globalAlpha = 1;
+      // guarda-corpo da frente e da lateral
+      const zg = z + 0.55;
+      linha3d(ctx, [MZ.x0, MZ.y0, zg], [MZ.x0 + MZ.largura, MZ.y0, zg], "rgba(45,212,191,.65)", 2);
+      linha3d(ctx, [MZ.x0 + MZ.largura, MZ.y0, zg], [MZ.x0 + MZ.largura, MZ.y0 + MZ.profundidade, zg], "rgba(45,212,191,.45)", 2);
+      for (let gx = 0; gx <= 6; gx++) {
+        linha3d(ctx, [MZ.x0 + gx * MZ.largura / 6, MZ.y0, z], [MZ.x0 + gx * MZ.largura / 6, MZ.y0, zg], "rgba(45,212,191,.4)", 1);
+      }
+      // rótulo do andar
+      const rot = projetar(MZ.x0 + MZ.largura + 0.35, MZ.y0 + 0.4, z + 0.4, ctx);
+      ctx.fillStyle = "#2dd4bf";
+      ctx.font = "bold 15px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText("L" + (andar + 1) + (andar === 0 ? " térreo" : ""), rot[0], rot[1]);
+    }
+    // pilares nos cantos e no meio
+    const alturaTotal = MZ.andares * MZ.alturaAndar;
+    [[MZ.x0, MZ.y0], [MZ.x0 + MZ.largura, MZ.y0], [MZ.x0, MZ.y0 + MZ.profundidade],
+     [MZ.x0 + MZ.largura, MZ.y0 + MZ.profundidade],
+     [MZ.x0 + MZ.largura / 2, MZ.y0], [MZ.x0 + MZ.largura / 2, MZ.y0 + MZ.profundidade]
+    ].forEach(([px, py]) => linha3d(ctx, [px, py, 0], [px, py, alturaTotal], "rgba(148,180,220,.8)", 3));
+    // escada central: lance único por andar, no meio do mezanino
+    const escX = MZ.x0 + MZ.largura / 2 - 0.55;
+    const escY0 = MZ.y0 + MZ.profundidade / 2 - 2.1;
+    const degraus = 9;
+    for (let andar = 0; andar < MZ.andares - 1; andar++) {
+      const zBase = andar * MZ.alturaAndar;
+      for (let d = 0; d < degraus; d++) {
+        const y = escY0 + d * (4.2 / degraus);
+        const z = zBase + (d + 1) * (MZ.alturaAndar / degraus);
+        const degrau = [[escX, y, z], [escX + 1.1, y, z], [escX + 1.1, y + 4.2 / degraus, z], [escX, y + 4.2 / degraus, z]]
+          .map(p => projetar(p[0], p[1], p[2], ctx));
+        poligono(ctx, degrau, "#f59e0b");
+      }
+      // corrimão da escada
+      linha3d(ctx, [escX, escY0, zBase + 0.6], [escX, escY0 + 4.2, zBase + MZ.alturaAndar + 0.6], "rgba(245,158,11,.9)", 2);
+      linha3d(ctx, [escX + 1.1, escY0, zBase + 0.6], [escX + 1.1, escY0 + 4.2, zBase + MZ.alturaAndar + 0.6], "rgba(245,158,11,.9)", 2);
+    }
+    const rotMz = projetar(MZ.x0 + MZ.largura / 2, MZ.y0 - 0.7, 0, ctx);
+    ctx.fillStyle = "#dbe7f5";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("MEZANINO", rotMz[0], rotMz[1]);
+  }
+
+  const caixas = [];
+  for (const e of enderecos) {
+    if (areaFiltro && e.area !== areaFiltro) continue;
+    if (e.area === "cd" && ruaFiltro && e.rua !== Number(ruaFiltro)) continue;
+    let x, y, z, larg, prof, alt;
+    if (e.area === "mezanino") {
+      // fileiras 1–2 de um lado da escada central, 3–4 do outro
+      const lado = e.fileira <= 2 ? 0 : 1;
+      const fileiraNoLado = (e.fileira - 1) % 2;
+      x = MZ.x0 + 0.35 + (e.posicao - 1) * (MZ.largura - 0.7) / MZ.colunas;
+      y = MZ.y0 + 0.5 + lado * (MZ.profundidade / 2 + 0.4) + fileiraNoLado * 2.1;
+      z = (e.nivel - 1) * MZ.alturaAndar + 0.08;
+      larg = 0.92; prof = 1.5; alt = 0.95;
+    } else {
+      x = e.posicao - 1 + 0.09;
+      y = (e.rua - 1) * 1.9;
+      z = e.nivel - 1 + 0.09;
+      larg = 0.82; prof = 0.95; alt = 0.82;
+    }
+    const v = [
+      [x,y,z],[x+larg,y,z],[x+larg,y+prof,z],[x,y+prof,z],
+      [x,y,z+alt],[x+larg,y,z+alt],[x+larg,y+prof,z+alt],[x,y+prof,z+alt]
+    ].map(p => projetar(p[0], p[1], p[2], ctx));
+    caixas.push({ e, v, profundidade: v[0][2] + v[6][2], destaque: !temFiltro || passaFiltro(e) });
+  }
+  caixas.sort((a, b) => a.profundidade - b.profundidade);
+  caixasDesenhadas = caixas;
+
+  for (const { e, v, destaque } of caixas) {
+    const cor = CORES[statusDe(e)];
+    ctx.globalAlpha = destaque ? 1 : 0.1;
+    poligono(ctx, [v[3], v[2], v[6], v[7]], sombrear(cor, 0.72));
+    poligono(ctx, [v[1], v[2], v[6], v[5]], sombrear(cor, 0.88));
+    poligono(ctx, [v[4], v[5], v[6], v[7]], sombrear(cor, 1.12));
+    ctx.globalAlpha = 1;
+    if (selecionado === e.codigo) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(v[4][0], v[4][1]); ctx.lineTo(v[5][0], v[5][1]);
+      ctx.lineTo(v[6][0], v[6][1]); ctx.lineTo(v[7][0], v[7][1]);
+      ctx.closePath(); ctx.stroke();
+    }
+    if (e.divergencia !== 0 && destaque) {
+      ctx.fillStyle = "#0b1f3a";
+      ctx.font = "bold 11px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("!", (v[4][0]+v[6][0])/2, (v[4][1]+v[6][1])/2 + 4);
+    }
+  }
+
+  ctx.fillStyle = "#dbe7f5";
+  ctx.font = "bold 13px Arial";
+  ctx.textAlign = "center";
+  for (let rua = 1; rua <= RUAS; rua++) {
+    if (ruaFiltro && rua !== Number(ruaFiltro)) continue;
+    const p = projetar(-0.9, (rua - 1) * 1.9 + 0.45, 0, ctx);
+    ctx.fillText("RUA " + String(rua).padStart(2,"0"), p[0], p[1]);
+  }
+}
+
+function pontoNoPoligono(px, py, pontos) {
+  let dentro = false;
+  for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i++) {
+    const xi = pontos[i][0], yi = pontos[i][1];
+    const xj = pontos[j][0], yj = pontos[j][1];
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) dentro = !dentro;
+  }
+  return dentro;
+}
+
+function mostrarDetalhe(e) {
+  selecionado = e.codigo;
+  const linha = (k, v) => "<tr><td>" + k + "</td><td>" + v + "</td></tr>";
+  document.getElementById("detalhe").innerHTML =
+    "<h2>Endereço " + e.codigo + "</h2><table>" +
+    linha("Localização", e.area === "mezanino"
+      ? "Mezanino L" + e.nivel + (e.nivel === 1 ? " (térreo)" : "") + " · fileira " + e.fileira + " · posição " + e.posicao
+      : "Rua " + e.rua + " · nível " + e.nivel + " · posição " + e.posicao) +
+    linha("Ocupação", ROTULOS.ocupacao[e.ocupacao]) +
+    linha("SKU", e.sku || "—") +
+    linha("Produto", e.produto || "—") +
+    linha("Saldo no sistema", e.saldoSistema + " un") +
+    linha("Saldo contado", e.saldoContado === null ? "—" : e.saldoContado + " un") +
+    linha("Divergência", e.divergencia === 0 ? "0" : (e.divergencia > 0 ? "+" : "") + e.divergencia + " un ⚠") +
+    linha("Status do inventário", ROTULOS.inventario[e.inventario]) +
+    linha("Última tarefa", e.ultimaTarefa || "—") +
+    linha("Operador", e.operador || "—") +
+    linha("Capacidade", e.capacidade + " un") +
+    "</table>";
+  desenhar();
+}
+
+function renderLegenda() {
+  document.getElementById("legenda").innerHTML = Object.entries(ROTULOS[visao])
+    .map(([st, rotulo]) => '<span><i class="swatch" style="background:' + CORES[st] + '"></i>' + rotulo + "</span>").join("");
+}
+
+function atualizarFiltroStatus() {
+  const sel = document.getElementById("filtro-status");
+  sel.innerHTML = '<option value="">Todos</option>' + Object.entries(ROTULOS[visao])
+    .map(([st, rotulo]) => '<option value="' + st + '">' + rotulo + "</option>").join("");
+}
+
+function trocarVisao(nova) {
+  visao = nova;
+  document.getElementById("visao-inventario").classList.toggle("active", nova === "inventario");
+  document.getElementById("visao-ocupacao").classList.toggle("active", nova === "ocupacao");
+  atualizarFiltroStatus();
+  renderLegenda();
+  desenhar();
+}
+
+function exportarCsv() {
+  const cab = "endereco;rua;nivel;posicao;ocupacao;inventario;sku;produto;saldo_sistema;saldo_contado;divergencia;ultima_tarefa;operador";
+  const linhas = enderecos.filter(passaFiltro).map(e => [e.codigo, e.rua, e.nivel, e.posicao, e.ocupacao, e.inventario,
+    e.sku, e.produto, e.saldoSistema, e.saldoContado === null ? "" : e.saldoContado,
+    e.divergencia, e.ultimaTarefa, e.operador].join(";"));
+  const blob = new Blob(["\ufeff" + cab + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mapa-enderecos-3d.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+const selRua = document.getElementById("filtro-rua");
+const selNivel = document.getElementById("filtro-nivel");
+for (let r = 1; r <= RUAS; r++) selRua.innerHTML += '<option value="' + r + '">Rua ' + String(r).padStart(2,"0") + "</option>";
+for (let n = 1; n <= NIVEIS; n++) selNivel.innerHTML += '<option value="' + n + '">Nível ' + n + "</option>";
+atualizarFiltroStatus();
+
+gerarDados();
+renderKpis();
+renderLegenda();
+desenhar();
+
+document.getElementById("visao-inventario").addEventListener("click", () => trocarVisao("inventario"));
+document.getElementById("visao-ocupacao").addEventListener("click", () => trocarVisao("ocupacao"));
+["filtro-area", "filtro-rua", "filtro-nivel", "filtro-status"].forEach(id =>
+  document.getElementById(id).addEventListener("change", desenhar));
+document.getElementById("busca").addEventListener("input", desenhar);
+document.getElementById("angulo").addEventListener("input", ev => { anguloGraus = Number(ev.target.value); desenhar(); });
+document.getElementById("zoom").addEventListener("input", ev => { zoomPct = Number(ev.target.value); desenhar(); });
+document.getElementById("limpar").addEventListener("click", () => {
+  document.getElementById("filtro-area").value = "";
+  selRua.value = ""; selNivel.value = "";
+  document.getElementById("filtro-status").value = "";
+  document.getElementById("busca").value = "";
+  selecionado = null;
+  desenhar();
+});
+document.getElementById("exportar").addEventListener("click", exportarCsv);
+document.getElementById("atualizar").addEventListener("click", () => {
+  semente = Math.floor(Math.random() * 2147483647);
+  gerarDados();
+  selecionado = null;
+  renderKpis();
+  desenhar();
+});
+
+let animacao = null;
+document.getElementById("girar-auto").addEventListener("click", ev => {
+  girandoAuto = !girandoAuto;
+  ev.target.textContent = girandoAuto ? "Parar de girar" : "Girar automaticamente";
+  if (girandoAuto) {
+    const passo = () => {
+      if (!girandoAuto) return;
+      anguloGraus = anguloGraus >= 60 ? -60 : anguloGraus + 0.6;
+      document.getElementById("angulo").value = anguloGraus;
+      desenhar();
+      animacao = requestAnimationFrame(passo);
+    };
+    passo();
+  } else if (animacao) {
+    cancelAnimationFrame(animacao);
+  }
+});
+
+const canvas = document.getElementById("cena");
+let arrastando = false, ultimoX = 0, moveu = 0;
+canvas.addEventListener("pointerdown", ev => { arrastando = true; ultimoX = ev.clientX; moveu = 0; });
+canvas.addEventListener("pointermove", ev => {
+  if (!arrastando) return;
+  const dx = ev.clientX - ultimoX;
+  ultimoX = ev.clientX;
+  moveu += Math.abs(dx);
+  anguloGraus = Math.max(-60, Math.min(60, anguloGraus + dx * 0.25));
+  document.getElementById("angulo").value = anguloGraus;
+  desenhar();
+});
+canvas.addEventListener("pointerup", ev => {
+  arrastando = false;
+  if (moveu > 6) return;
+  const rect = canvas.getBoundingClientRect();
+  const px = (ev.clientX - rect.left) * canvas.width / rect.width;
+  const py = (ev.clientY - rect.top) * canvas.height / rect.height;
+  for (let i = caixasDesenhadas.length - 1; i >= 0; i--) {
+    const { e, v } = caixasDesenhadas[i];
+    if (pontoNoPoligono(px, py, [v[4],v[5],v[6],v[7]]) ||
+        pontoNoPoligono(px, py, [v[3],v[2],v[6],v[7]]) ||
+        pontoNoPoligono(px, py, [v[1],v[2],v[6],v[5]])) {
+      mostrarDetalhe(e);
+      return;
+    }
+  }
+});
+</script>
+</body>
+</html>
