@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa 2D de Endereços — WMS e Gestão de Inventário</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #0b1f3a; color: #e8eef6; }
+  header { background: linear-gradient(90deg, #0b1f3a, #0e4d64); padding: 18px 24px; border-bottom: 3px solid #14b8a6; }
+  header h1 { font-size: 22px; letter-spacing: .3px; }
+  header p { color: #b9c9dd; font-size: 13px; margin-top: 4px; }
+  .badge { display: inline-block; background: #f59e0b; color: #0b1f3a; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; }
+  main { padding: 18px 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: #9db4cf; margin-top: 2px; }
+  .kpi.teal .value { color: #2dd4bf; } .kpi.amber .value { color: #fbbf24; } .kpi.red .value { color: #f87171; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  select, input[type="search"] { background: #0b1f3a; color: #e8eef6; border: 1px solid #2a4a73; border-radius: 6px; padding: 8px 10px; font-size: 14px; min-width: 140px; }
+  .toggle { display: flex; border: 1px solid #2a4a73; border-radius: 6px; overflow: hidden; }
+  .toggle button { background: #0b1f3a; color: #9db4cf; border: 0; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  .toggle button.active { background: #14b8a6; color: #06281f; font-weight: 700; }
+  .btn { background: #f59e0b; color: #0b1f3a; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: #1e3a5f; color: #e8eef6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin-bottom: 12px; color: #c7d5e8; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid rgba(255,255,255,.25); }
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .map-wrap { background: #3d4a5c; border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .rua { margin-bottom: 18px; }
+  .rua h3 { font-size: 13px; color: #dbe7f5; letter-spacing: 1px; margin-bottom: 8px; }
+  .grade { display: grid; gap: 5px; }
+  .celula { border-radius: 5px; padding: 6px 2px; text-align: center; font-size: 10px; font-weight: 700; cursor: pointer; border: 2px solid transparent; line-height: 1.25; min-width: 52px; }
+  .celula small { display: block; font-weight: 400; font-size: 9px; opacity: .85; }
+  .celula:hover { border-color: #fff; }
+  .celula.selecionada { border-color: #f59e0b; box-shadow: 0 0 0 2px #f59e0b inset; }
+  .st-finalizada { background: #22c55e; color: #052e12; }
+  .st-andamento { background: #facc15; color: #3a2c00; }
+  .st-aberta { background: #38bdf8; color: #06283d; }
+  .st-semtarefa { background: #e5e7eb; color: #374151; }
+  .st-ocupado { background: #14b8a6; color: #04241f; }
+  .st-livre { background: #e5e7eb; color: #374151; }
+  .st-picking { background: #f59e0b; color: #3a2400; }
+  .st-bloqueado { background: #ef4444; color: #fff; }
+  .painel { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; position: sticky; top: 16px; }
+  .painel h2 { font-size: 16px; margin-bottom: 10px; color: #2dd4bf; }
+  .painel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .painel td { padding: 6px 0; border-bottom: 1px solid #1e3a5f; vertical-align: top; }
+  .painel td:first-child { color: #9db4cf; width: 42%; }
+  .vazio { color: #9db4cf; font-size: 13px; line-height: 1.5; }
+  footer { color: #7e97b5; font-size: 12px; text-align: center; padding: 10px 24px 26px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mapa 2D de Endereços — Centro de Distribuição <span class="badge">DADOS SIMULADOS</span></h1>
+  <p>Dashboard WMS de gestão de inventário por endereço: contagem, ocupação, picking e bloqueios em tempo real.</p>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar">
+    <div class="field">
+      <label>Visão do mapa</label>
+      <div class="toggle">
+        <button id="visao-inventario" class="active" type="button">Inventário</button>
+        <button id="visao-ocupacao" type="button">Ocupação</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="filtro-rua">Rua</label>
+      <select id="filtro-rua"><option value="">Todas</option></select>
+    </div>
+    <div class="field">
+      <label for="filtro-nivel">Nível</label>
+      <select id="filtro-nivel"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="filtro-status">Status</label>
+      <select id="filtro-status"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="busca">Buscar endereço ou SKU</label>
+      <input type="search" id="busca" placeholder="Ex.: 03-02-014 ou SKU-1042">
+    </div>
+    <button class="btn" id="atualizar" type="button">Atualizar dados</button>
+    <button class="btn secondary" id="exportar" type="button">Exportar CSV</button>
+  </section>
+
+  <div class="legend" id="legenda"></div>
+
+  <div class="layout">
+    <section class="map-wrap" id="mapa"></section>
+    <aside class="painel" id="detalhe">
+      <h2>Detalhe do endereço</h2>
+      <p class="vazio">Clique em uma posição do mapa para ver SKU, saldo, status da contagem, última tarefa e divergência.</p>
+    </aside>
+  </div>
+</main>
+<footer>Projeto demonstrativo de logística e dados — dados 100% simulados, sem informações reais de operação.</footer>
+
+<script>
+"use strict";
+
+// Gerador pseudoaleatório com semente fixa: o mapa abre igual para todo visitante.
+let semente = 20261212;
+function aleatorio() {
+  semente = (semente * 1103515245 + 12345) % 2147483648;
+  return semente / 2147483648;
+}
+function escolher(lista) { return lista[Math.floor(aleatorio() * lista.length)]; }
+
+const RUAS = 6, NIVEIS = 5, POSICOES = 12;
+const PRODUTOS = [
+  "Camiseta básica", "Calça jeans", "Tênis corrida", "Vestido floral",
+  "Jaqueta corta-vento", "Bermuda tactel", "Blusa de moletom", "Sandália couro",
+  "Boné aba curva", "Mochila urbana", "Relógio digital", "Óculos de sol"
+];
+const OPERADORES = ["OP-101", "OP-114", "OP-127", "OP-132", "OP-148", "OP-155"];
+
+let enderecos = [];
+let visao = "inventario";
+let selecionado = null;
+
+function gerarDados() {
+  enderecos = [];
+  for (let rua = 1; rua <= RUAS; rua++) {
+    for (let nivel = 1; nivel <= NIVEIS; nivel++) {
+      for (let pos = 1; pos <= POSICOES; pos++) {
+        const codigo = String(rua).padStart(2, "0") + "-" + String(nivel).padStart(2, "0") + "-" + String(pos).padStart(3, "0");
+        const r = aleatorio();
+        const ocupacao = r < 0.62 ? "ocupado" : r < 0.78 ? "picking" : r < 0.94 ? "livre" : "bloqueado";
+        const vazio = ocupacao === "livre";
+        const sku = vazio ? "" : "SKU-" + (1000 + Math.floor(aleatorio() * 900));
+        const saldoSistema = vazio ? 0 : 5 + Math.floor(aleatorio() * 240);
+        const rInv = aleatorio();
+        const inventario = vazio && rInv < 0.5 ? "semtarefa"
+          : rInv < 0.55 ? "finalizada" : rInv < 0.75 ? "andamento" : rInv < 0.92 ? "aberta" : "semtarefa";
+        let divergencia = 0;
+        if (inventario === "finalizada" && !vazio && aleatorio() < 0.18) {
+          divergencia = Math.floor(aleatorio() * 9) - 4 || 2;
+        }
+        enderecos.push({
+          codigo, rua, nivel, posicao: pos, ocupacao, inventario,
+          sku, produto: vazio ? "" : escolher(PRODUTOS),
+          saldoSistema,
+          saldoContado: inventario === "finalizada" ? saldoSistema + divergencia : null,
+          divergencia,
+          operador: inventario === "semtarefa" ? "" : escolher(OPERADORES),
+          ultimaTarefa: inventario === "semtarefa" ? "" : "INV-" + (70000 + Math.floor(aleatorio() * 9000)),
+          capacidade: 300
+        });
+      }
+    }
+  }
+}
+
+const ROTULOS = {
+  inventario: { finalizada: "Contagem finalizada", andamento: "Em andamento", aberta: "Tarefa aberta", semtarefa: "Sem tarefa" },
+  ocupacao: { ocupado: "Ocupado", picking: "Picking ativo", livre: "Livre", bloqueado: "Bloqueado" }
+};
+
+function statusDe(e) { return visao === "inventario" ? e.inventario : e.ocupacao; }
+
+function filtrados() {
+  const rua = document.getElementById("filtro-rua").value;
+  const nivel = document.getElementById("filtro-nivel").value;
+  const status = document.getElementById("filtro-status").value;
+  const busca = document.getElementById("busca").value.trim().toLowerCase();
+  return enderecos.filter(e =>
+    (!rua || e.rua === Number(rua)) &&
+    (!nivel || e.nivel === Number(nivel)) &&
+    (!status || statusDe(e) === status) &&
+    (!busca || e.codigo.includes(busca) || e.sku.toLowerCase().includes(busca))
+  );
+}
+
+function renderKpis() {
+  const total = enderecos.length;
+  const finalizadas = enderecos.filter(e => e.inventario === "finalizada").length;
+  const comDivergencia = enderecos.filter(e => e.divergencia !== 0).length;
+  const ocupados = enderecos.filter(e => e.ocupacao === "ocupado" || e.ocupacao === "picking").length;
+  const bloqueados = enderecos.filter(e => e.ocupacao === "bloqueado").length;
+  const pct = n => (100 * n / total).toFixed(1).replace(".", ",") + "%";
+  document.getElementById("kpis").innerHTML = [
+    ["Endereços no mapa", total, RUAS + " ruas × " + NIVEIS + " níveis × " + POSICOES + " posições", ""],
+    ["Contagem finalizada", pct(finalizadas), finalizadas + " de " + total + " endereços", "teal"],
+    ["Divergências encontradas", comDivergencia, "endereços com saldo contado ≠ sistema", comDivergencia ? "amber" : "teal"],
+    ["Ocupação do CD", pct(ocupados), ocupados + " posições com estoque ou picking", ""],
+    ["Endereços bloqueados", bloqueados, "exigem tratativa antes do uso", bloqueados ? "red" : "teal"]
+  ].map(([label, value, sub, cls]) =>
+    '<div class="kpi ' + cls + '"><div class="label">' + label + '</div><div class="value">' + value +
+    '</div><div class="sub">' + sub + "</div></div>").join("");
+}
+
+function renderLegenda() {
+  document.getElementById("legenda").innerHTML = Object.entries(ROTULOS[visao])
+    .map(([st, rotulo]) => '<span><i class="swatch st-' + st + '"></i>' + rotulo + "</span>").join("");
+}
+
+function renderMapa() {
+  const lista = filtrados();
+  const mapa = document.getElementById("mapa");
+  if (!lista.length) {
+    mapa.innerHTML = '<p class="vazio" style="color:#dbe7f5">Nenhum endereço com esses filtros.</p>';
+    return;
+  }
+  let html = "";
+  for (let rua = 1; rua <= RUAS; rua++) {
+    const daRua = lista.filter(e => e.rua === rua);
+    if (!daRua.length) continue;
+    html += '<div class="rua"><h3>RUA ' + String(rua).padStart(2, "0") + "</h3>";
+    html += '<div class="grade" style="grid-template-columns: repeat(' + POSICOES + ', minmax(52px, 1fr))">';
+    for (let nivel = NIVEIS; nivel >= 1; nivel--) {
+      for (let pos = 1; pos <= POSICOES; pos++) {
+        const e = daRua.find(x => x.nivel === nivel && x.posicao === pos);
+        if (!e) { html += "<div></div>"; continue; }
+        const st = statusDe(e);
+        const sel = selecionado === e.codigo ? " selecionada" : "";
+        const alerta = e.divergencia !== 0 ? " ⚠" : "";
+        html += '<div class="celula st-' + st + sel + '" data-codigo="' + e.codigo + '" title="' + e.codigo + " — " + ROTULOS[visao][st] + '">' +
+          String(e.posicao).padStart(3, "0") + alerta + "<small>N" + e.nivel + (e.sku ? " · " + e.sku : " · livre") + "</small></div>";
+      }
+    }
+    html += "</div></div>";
+  }
+  mapa.innerHTML = html;
+  mapa.querySelectorAll(".celula").forEach(c =>
+    c.addEventListener("click", () => mostrarDetalhe(c.dataset.codigo)));
+}
+
+function mostrarDetalhe(codigo) {
+  selecionado = codigo;
+  const e = enderecos.find(x => x.codigo === codigo);
+  const linha = (k, v) => "<tr><td>" + k + "</td><td>" + v + "</td></tr>";
+  document.getElementById("detalhe").innerHTML =
+    "<h2>Endereço " + e.codigo + "</h2><table>" +
+    linha("Rua / Nível / Posição", e.rua + " / " + e.nivel + " / " + e.posicao) +
+    linha("Ocupação", ROTULOS.ocupacao[e.ocupacao]) +
+    linha("SKU", e.sku || "—") +
+    linha("Produto", e.produto || "—") +
+    linha("Saldo no sistema", e.saldoSistema + " un") +
+    linha("Saldo contado", e.saldoContado === null ? "—" : e.saldoContado + " un") +
+    linha("Divergência", e.divergencia === 0 ? "0" : (e.divergencia > 0 ? "+" : "") + e.divergencia + " un ⚠") +
+    linha("Status do inventário", ROTULOS.inventario[e.inventario]) +
+    linha("Última tarefa", e.ultimaTarefa || "—") +
+    linha("Operador", e.operador || "—") +
+    linha("Capacidade", e.capacidade + " un") +
+    "</table>";
+  renderMapa();
+}
+
+function preencherFiltros() {
+  const rua = document.getElementById("filtro-rua");
+  const nivel = document.getElementById("filtro-nivel");
+  for (let r = 1; r <= RUAS; r++) rua.innerHTML += '<option value="' + r + '">Rua ' + String(r).padStart(2, "0") + "</option>";
+  for (let n = 1; n <= NIVEIS; n++) nivel.innerHTML += '<option value="' + n + '">Nível ' + n + "</option>";
+  atualizarFiltroStatus();
+}
+
+function atualizarFiltroStatus() {
+  const sel = document.getElementById("filtro-status");
+  sel.innerHTML = '<option value="">Todos</option>' + Object.entries(ROTULOS[visao])
+    .map(([st, rotulo]) => '<option value="' + st + '">' + rotulo + "</option>").join("");
+}
+
+function trocarVisao(nova) {
+  visao = nova;
+  document.getElementById("visao-inventario").classList.toggle("active", nova === "inventario");
+  document.getElementById("visao-ocupacao").classList.toggle("active", nova === "ocupacao");
+  atualizarFiltroStatus();
+  renderLegenda();
+  renderMapa();
+}
+
+function exportarCsv() {
+  const cab = "endereco;rua;nivel;posicao;ocupacao;inventario;sku;produto;saldo_sistema;saldo_contado;divergencia;ultima_tarefa;operador";
+  const linhas = filtrados().map(e => [e.codigo, e.rua, e.nivel, e.posicao, e.ocupacao, e.inventario,
+    e.sku, e.produto, e.saldoSistema, e.saldoContado === null ? "" : e.saldoContado,
+    e.divergencia, e.ultimaTarefa, e.operador].join(";"));
+  const blob = new Blob(["\ufeff" + cab + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mapa-enderecos-2d.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+gerarDados();
+preencherFiltros();
+renderKpis();
+renderLegenda();
+renderMapa();
+
+document.getElementById("visao-inventario").addEventListener("click", () => trocarVisao("inventario"));
+document.getElementById("visao-ocupacao").addEventListener("click", () => trocarVisao("ocupacao"));
+["filtro-rua", "filtro-nivel", "filtro-status"].forEach(id =>
+  document.getElementById(id).addEventListener("change", renderMapa));
+document.getElementById("busca").addEventListener("input", renderMapa);
+document.getElementById("atualizar").addEventListener("click", () => {
+  semente = Math.floor(Math.random() * 2147483647);
+  gerarDados();
+  selecionado = null;
+  renderKpis();
+  renderMapa();
+});
+document.getElementById("exportar").addEventListener("click", exportarCsv);
+</script>
+</body>
+</html>
