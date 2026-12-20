@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operação ASRS ao Vivo — Transelevadores e Shuttles em Funcionamento</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #0b1f3a; color: #e8eef6; }
+  header { background: linear-gradient(90deg, #0b1f3a, #0e4d64); padding: 18px 24px; border-bottom: 3px solid #14b8a6; }
+  header h1 { font-size: 22px; }
+  header p { color: #b9c9dd; font-size: 13px; margin-top: 4px; max-width: 1020px; line-height: 1.5; }
+  .badge { display: inline-block; background: #f59e0b; color: #0b1f3a; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; }
+  .live { display: inline-block; background: #dc2626; color: #fff; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+  main { padding: 18px 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 13px 15px; }
+  .kpi .label { font-size: 11.5px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: #9db4cf; margin-top: 2px; line-height: 1.45; }
+  .kpi.teal .value { color: #2dd4bf; } .kpi.amber .value { color: #fbbf24; } .kpi.red .value { color: #f87171; } .kpi.green .value { color: #4ade80; }
+  .barra { height: 8px; background: #1e3a5f; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #14b8a6; border-radius: 4px; transition: width .6s; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; color: #9db4cf; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  select { background: #0b1f3a; color: #e8eef6; border: 1px solid #1e3a5f; border-radius: 6px; padding: 8px 10px; font-size: 14px; }
+  input[type="range"] { accent-color: #14b8a6; width: 150px; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-left: auto; }
+  .btn { background: #f59e0b; color: #0b1f3a; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: #1e3a5f; color: #e8eef6; }
+  .btn.active { background: #14b8a6; color: #06281f; }
+  .canvas-wrap { background: radial-gradient(ellipse at 50% 25%, #173a63, #0b1f3a 78%); border: 1px solid #1e3a5f; border-radius: 10px; padding: 10px; margin-bottom: 16px; }
+  canvas { width: 100%; height: auto; display: block; cursor: pointer; }
+  .dica { font-size: 12px; color: #9db4cf; text-align: center; padding: 6px 0 2px; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .painel { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; }
+  .painel h2 { font-size: 16px; margin-bottom: 10px; }
+  .painel h2 span { color: #9db4cf; font-size: 12px; font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #9db4cf; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; padding: 6px 4px; border-bottom: 1px solid #1e3a5f; }
+  td { padding: 6px 4px; border-bottom: 1px solid #16304f; vertical-align: middle; }
+  tr.eq { cursor: pointer; } tr.eq:hover td { background: #16304f; } tr.eq.sel td { background: #0e4d64; }
+  .st { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9px; }
+  .st.op { background: #14532d; color: #4ade80; } .st.ag { background: #1e3a5f; color: #9db4cf; }
+  .st.ma { background: #713f12; color: #fbbf24; } .st.al { background: #7f1d1d; color: #f87171; }
+  .ordens { max-height: 338px; overflow: hidden; }
+  .ordem { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 7px 2px; border-bottom: 1px solid #16304f; animation: entra .5s; }
+  @keyframes entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .ordem .hora { color: #9db4cf; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 8px; }
+  .tag.ent { background: #0e4d64; color: #2dd4bf; } .tag.sai { background: #713f12; color: #fbbf24; } .tag.alm { background: #7f1d1d; color: #f87171; }
+  .detalhe { background: linear-gradient(90deg, #0e4d64, #12294a); border: 1px solid #14b8a6; border-radius: 10px; padding: 16px 18px; font-size: 14.5px; line-height: 1.65; }
+  .detalhe b { color: #2dd4bf; }
+  footer { color: #7e97b5; font-size: 12px; text-align: center; padding: 14px 24px 26px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Operação ASRS ao Vivo <span class="live">● EM FUNCIONAMENTO</span><span class="badge">DADOS 100% FICTÍCIOS</span></h1>
+  <p>Armazenagem automática de paletes rodando: transelevadores nos corredores à esquerda, shuttles de 4 vias no bloco denso à direita, esteiras alimentando estações de picking e expedição. Ocupação, movimentações, fila de ordens, ciclo e disponibilidade atualizando em tempo real, como numa torre de controle da operação. Projeto demonstrativo, com números simulados.</p>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar" aria-label="Controles da operação">
+    <div class="field"><label for="cenario">Cenário</label>
+      <select id="cenario">
+        <option value="normal" selected>Operação normal</option>
+        <option value="pico">Pico de expedição</option>
+        <option value="manutencao">Manutenção programada</option>
+      </select></div>
+    <div class="field"><label for="turno">Turno</label>
+      <select id="turno">
+        <option value="1">1º turno · 06h–14h</option>
+        <option value="2" selected>2º turno · 14h–22h</option>
+        <option value="3">3º turno · 22h–06h</option>
+      </select></div>
+    <div class="field"><label for="vel">Velocidade da simulação · <b id="v-vel">1x</b></label>
+      <input type="range" id="vel" min="0.5" max="4" step="0.5" value="1"></div>
+    <div class="field"><label for="filtro-area">Área</label>
+      <select id="filtro-area">
+        <option value="todas" selected>Todas as áreas</option>
+        <option value="crane">Corredores · transelevadores</option>
+        <option value="shuttle">Bloco denso · shuttles</option>
+        <option value="esteira">Esteiras e estações</option>
+      </select></div>
+    <div class="field"><label for="filtro-status">Status do equipamento</label>
+      <select id="filtro-status">
+        <option value="todos" selected>Todos</option>
+        <option value="operando">Operando</option>
+        <option value="aguardando">Aguardando</option>
+        <option value="manutencao">Manutenção</option>
+        <option value="alarme">Alarme</option>
+      </select></div>
+    <div class="botoes">
+      <button class="btn secondary" id="btn-pausa" type="button">Pausar operação</button>
+      <button class="btn secondary active" id="btn-giro" type="button">Giro lento: ligado</button>
+      <button class="btn" id="btn-csv" type="button">Exportar CSV do turno</button>
+    </div>
+  </section>
+
+  <section class="canvas-wrap">
+    <canvas id="cena" width="1280" height="540"></canvas>
+    <p class="dica">Clique num bloco ou num equipamento da tabela para ver o detalhe. Paletes entrando pelas esteiras, transelevadores e shuttles movimentando, expedição saindo à direita.</p>
+  </section>
+
+  <section class="grid">
+    <div class="painel"><h2>Equipamentos <span>— status em tempo real, clique para detalhar</span></h2>
+      <table><thead><tr><th>Equipamento</th><th>Área</th><th>Status</th><th>Mov./turno</th><th>Disponib.</th></tr></thead>
+      <tbody id="eqs"></tbody></table></div>
+    <div class="painel"><h2>Ordens e movimentações recentes <span>— últimas do turno</span></h2>
+      <div class="ordens" id="ordens"></div></div>
+  </section>
+
+  <section class="detalhe" id="detalhe"></section>
+</main>
+<footer>Projeto demonstrativo de operação ASRS, com dados 100% fictícios gerados no navegador. Nenhum dado real de empresa, cliente ou operação.</footer>
+
+<script>
+"use strict";
+// ---------- Estado da operação (simulado) ----------
+var CAPACIDADE = 20000;
+var estado = {
+  rodando: true, giro: true, vel: 1, cenario: "normal", turno: 2,
+  relogioMin: 14 * 60 + 7,           // relógio do turno simulado
+  armazenados: 16384,
+  expedidosTurno: 1186, recebidosTurno: 1042,
+  metaTurno: 1800,
+  filaOrdens: 47,
+  cicloSeg: 74,
+  alarmes: 1,
+  historico: []                       // movimentações para o CSV
+};
+var equipamentos = [
+  { id: "TE-01", nome: "Transelevador TE-01", area: "crane", tipo: "Transelevador · corredor 1", status: "operando", mov: 212, disp: 98.6, tarefa: "Guardando palete na posição C1-N07-142" },
+  { id: "TE-02", nome: "Transelevador TE-02", area: "crane", tipo: "Transelevador · corredor 2", status: "operando", mov: 198, disp: 97.9, tarefa: "Retirando palete para expedição, posição C2-N11-087" },
+  { id: "TE-03", nome: "Transelevador TE-03", area: "crane", tipo: "Transelevador · corredor 3", status: "aguardando", mov: 164, disp: 99.1, tarefa: "Aguardando liberação de ordem na entrada do corredor" },
+  { id: "TE-04", nome: "Transelevador TE-04", area: "crane", tipo: "Transelevador · corredor 4", status: "operando", mov: 205, disp: 96.8, tarefa: "Ciclo duplo: guarda um palete e retira outro no retorno" },
+  { id: "SH-A", nome: "Shuttles bloco A (12 un.)", area: "shuttle", tipo: "Shuttles 4 vias · bloco A", status: "operando", mov: 341, disp: 98.2, tarefa: "Reposicionando paletes de giro alto para perto do elevador" },
+  { id: "SH-B", nome: "Shuttles bloco B (12 un.)", area: "shuttle", tipo: "Shuttles 4 vias · bloco B", status: "operando", mov: 327, disp: 97.4, tarefa: "Atendendo onda de separação da expedição" },
+  { id: "EL-01", nome: "Elevador de paletes EL-01", area: "shuttle", tipo: "Elevador · bloco denso", status: "operando", mov: 289, disp: 98.9, tarefa: "Subindo palete do nível 2 para a esteira de saída" },
+  { id: "EL-02", nome: "Elevador de paletes EL-02", area: "shuttle", tipo: "Elevador · bloco denso", status: "alarme", mov: 141, disp: 88.3, tarefa: "Alarme: sensor de presença intermitente, equipe acionada" },
+  { id: "ES-ENT", nome: "Esteira de entrada", area: "esteira", tipo: "Esteira · recebimento", status: "operando", mov: 1042, disp: 99.4, tarefa: "Conferência de contorno e leitura de etiqueta dos paletes recebidos" },
+  { id: "ES-SAI", nome: "Esteira de expedição", area: "esteira", tipo: "Esteira · expedição", status: "operando", mov: 1186, disp: 99.0, tarefa: "Paletes separados seguindo para conferência e doca" },
+  { id: "PK-01", nome: "Estação de picking PK-01", area: "esteira", tipo: "Estação de picking", status: "operando", mov: 463, disp: 97.1, tarefa: "Separação fracionada a partir de palete do bloco denso" },
+  { id: "PK-02", nome: "Estação de picking PK-02", area: "esteira", tipo: "Estação de picking", status: "aguardando", mov: 388, disp: 98.0, tarefa: "Aguardando próximo palete da onda" }
+];
+var selecionado = equipamentos[4];
+var ordens = [];
+var seqOrdem = 48210;
+function fmt(n) { return Math.round(n).toLocaleString("pt-BR"); }
+function hora() {
+  var h = Math.floor(estado.relogioMin / 60) % 24, m = Math.floor(estado.relogioMin % 60);
+  return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+}
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+// ---------- KPIs ----------
+function renderKpis() {
+  var ocup = estado.armazenados / CAPACIDADE * 100;
+  var fator = estado.cenario === "pico" ? 1.45 : estado.cenario === "manutencao" ? 0.62 : 1;
+  var movHora = Math.round(212 * fator + rand(-9, 9));
+  var entradas = Math.round(movHora * 0.46), saidas = movHora - entradas;
+  var dispMedia = equipamentos.reduce(function (s, e) { return s + e.disp; }, 0) / equipamentos.length;
+  var pctMeta = estado.expedidosTurno / estado.metaTurno * 100;
+  var kpis = [
+    ["Paletes armazenados", fmt(estado.armazenados), "de " + fmt(CAPACIDADE) + " posições", "", ocup],
+    ["Ocupação", ocup.toFixed(1).replace(".", ",") + "%", ocup > 88 ? "zona de atenção: giro precisa acompanhar" : "faixa saudável de operação", ocup > 88 ? "amber" : "teal", null],
+    ["Movimentações / hora", fmt(movHora), entradas + " entradas · " + saidas + " saídas", "teal", null],
+    ["Fila de ordens", fmt(estado.filaOrdens), estado.filaOrdens > 80 ? "fila crescendo: revisar onda" : "fila sob controle", estado.filaOrdens > 80 ? "amber" : "", null],
+    ["Tempo médio de ciclo", Math.round(estado.cicloSeg) + " s", "da ordem à entrega na esteira", "", null],
+    ["Disponibilidade", dispMedia.toFixed(1).replace(".", ",") + "%", "média dos equipamentos", dispMedia < 96 ? "amber" : "green", null],
+    ["Alarmes ativos", fmt(estado.alarmes), estado.alarmes ? "elevador EL-02 com sensor intermitente" : "nenhum alarme no momento", estado.alarmes ? "red" : "green", null],
+    ["Expedidos no turno", fmt(estado.expedidosTurno), "meta " + fmt(estado.metaTurno) + " · " + pctMeta.toFixed(0) + "% atingido", "teal", pctMeta]
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(function (k) {
+    return '<div class="kpi ' + k[3] + '"><div class="label">' + k[0] + '</div><div class="value">' + k[1] +
+      '</div><div class="sub">' + k[2] + '</div>' +
+      (k[4] !== null ? '<div class="barra"><i style="width:' + Math.min(100, k[4]) + '%"></i></div>' : "") + "</div>";
+  }).join("");
+}
+
+// ---------- Equipamentos e ordens ----------
+var rotuloStatus = { operando: ["op", "Operando"], aguardando: ["ag", "Aguardando"], manutencao: ["ma", "Manutenção"], alarme: ["al", "Alarme"] };
+function renderEqs() {
+  var fa = document.getElementById("filtro-area").value, fs = document.getElementById("filtro-status").value;
+  var linhas = equipamentos.filter(function (e) {
+    return (fa === "todas" || e.area === fa) && (fs === "todos" || e.status === fs);
+  }).map(function (e) {
+    var st = rotuloStatus[e.status];
+    return '<tr class="eq' + (e === selecionado ? " sel" : "") + '" data-id="' + e.id + '"><td><b>' + e.nome + '</b></td><td>' +
+      e.tipo + '</td><td><span class="st ' + st[0] + '">' + st[1] + '</span></td><td>' + fmt(e.mov) +
+      '</td><td>' + e.disp.toFixed(1).replace(".", ",") + '%</td></tr>';
+  }).join("");
+  document.getElementById("eqs").innerHTML = linhas || '<tr><td colspan="5">Nenhum equipamento neste filtro.</td></tr>';
+  Array.prototype.forEach.call(document.querySelectorAll("tr.eq"), function (tr) {
+    tr.addEventListener("click", function () {
+      selecionado = equipamentos.filter(function (e) { return e.id === tr.getAttribute("data-id"); })[0];
+      renderEqs(); renderDetalhe();
+    });
+  });
+}
+function renderOrdens() {
+  document.getElementById("ordens").innerHTML = ordens.slice(0, 9).map(function (o) {
+    return '<div class="ordem"><span><span class="hora">' + o.hora + '</span> · ' + o.texto +
+      '</span><span class="tag ' + o.classe + '">' + o.tag + "</span></div>";
+  }).join("");
+}
+function renderDetalhe() {
+  var e = selecionado, st = rotuloStatus[e.status];
+  document.getElementById("detalhe").innerHTML = "<b>" + e.nome + "</b> · " + e.tipo + ' · <span class="st ' + st[0] + '">' + st[1] +
+    "</span><br>Agora: " + e.tarefa + ".<br>Movimentações no turno: <b>" + fmt(e.mov) + "</b> · disponibilidade: <b>" +
+    e.disp.toFixed(1).replace(".", ",") + "%</b>.";
+}
+var modelosOrdem = [
+  ["ENTRADA", "ent", "Palete recebido e guardado em C{cor}-N{niv}-{pos}"],
+  ["SAÍDA", "sai", "Palete retirado de C{cor}-N{niv}-{pos} para expedição"],
+  ["SAÍDA", "sai", "Onda de separação atendida pelo bloco {bloco}"],
+  ["ENTRADA", "ent", "Devolução conferida e endereçada no bloco {bloco}"],
+  ["SAÍDA", "sai", "Palete para picking fracionado na estação PK-0{pk}"],
+  ["ENTRADA", "ent", "Reposição de giro alto perto do elevador EL-01"]
+];
+function novaOrdem() {
+  var m = modelosOrdem[Math.floor(Math.random() * modelosOrdem.length)];
+  var texto = m[2].replace("{cor}", 1 + Math.floor(rand(0, 4))).replace("{niv}", String(1 + Math.floor(rand(0, 12))).padStart(2, "0"))
+    .replace("{pos}", String(10 + Math.floor(rand(0, 180))).padStart(3, "0"))
+    .replace("{bloco}", Math.random() < 0.5 ? "A" : "B").replace("{pk}", 1 + Math.floor(rand(0, 2)));
+  seqOrdem++;
+  var o = { hora: hora(), tag: m[0], classe: m[1], texto: "Ordem " + seqOrdem + " · " + texto };
+  ordens.unshift(o);
+  estado.historico.push([o.hora, seqOrdem, m[0], texto].join(";"));
+  if (m[1] === "ent") { estado.armazenados = Math.min(CAPACIDADE, estado.armazenados + 1); estado.recebidosTurno++; }
+  else { estado.armazenados = Math.max(0, estado.armazenados - 1); estado.expedidosTurno++; }
+  var eq = equipamentos[Math.floor(rand(0, 8))];
+  if (eq.status === "operando") eq.mov++;
+  renderOrdens();
+}
+
+// ---------- Simulação ----------
+function tick() {
+  if (!estado.rodando) return;
+  estado.relogioMin += 0.9 * estado.vel;
+  var alvoFila = estado.cenario === "pico" ? 96 : estado.cenario === "manutencao" ? 34 : 47;
+  estado.filaOrdens = Math.max(6, Math.round(estado.filaOrdens + (alvoFila - estado.filaOrdens) * 0.06 + rand(-3, 3)));
+  var alvoCiclo = estado.cenario === "pico" ? 88 : estado.cenario === "manutencao" ? 96 : 74;
+  estado.cicloSeg += (alvoCiclo - estado.cicloSeg) * 0.05 + rand(-1.6, 1.6);
+  if (Math.random() < 0.75 * estado.vel) novaOrdem();
+  renderKpis();
+  if (Math.random() < 0.4) renderEqs();
+}
+function aplicarCenario() {
+  var manut = estado.cenario === "manutencao";
+  equipamentos.forEach(function (e) {
+    if (e.id === "TE-03") { e.status = manut ? "manutencao" : "aguardando"; e.tarefa = manut ? "Manutenção programada: troca de roldanas do mastro" : "Aguardando liberação de ordem na entrada do corredor"; }
+    if (e.id === "EL-02") { e.status = manut ? "manutencao" : "alarme"; e.tarefa = manut ? "Manutenção corretiva do sensor de presença" : "Alarme: sensor de presença intermitente, equipe acionada"; }
+  });
+  estado.alarmes = manut ? 0 : 1;
+  renderEqs(); renderDetalhe(); renderKpis();
+}
+
+// ---------- Cena 3D isométrica ----------
+var canvas = document.getElementById("cena"), ctx = canvas.getContext("2d");
+var ang = 0.62, t0 = performance.now();
+function proj(x, y, z, cx, cy, s) {
+  var ca = Math.cos(ang), sa = Math.sin(ang);
+  var rx = x * ca - y * sa, ry = x * sa + y * ca;
+  return [cx + rx * s, cy + ry * s * 0.42 - z * s];
+}
+function caixa(x, y, z, dx, dy, dz, corTopo, corLado, cx, cy, s) {
+  var p = [[x,y,z+dz],[x+dx,y,z+dz],[x+dx,y+dy,z+dz],[x,y+dy,z+dz],
+           [x,y,z],[x+dx,y,z],[x+dx,y+dy,z],[x,y+dy,z]].map(function (v) { return proj(v[0], v[1], v[2], cx, cy, s); });
+  function face(idx, cor) {
+    ctx.beginPath(); idx.forEach(function (i, k) { k ? ctx.lineTo(p[i][0], p[i][1]) : ctx.moveTo(p[i][0], p[i][1]); });
+    ctx.closePath(); ctx.fillStyle = cor; ctx.fill();
+    ctx.strokeStyle = "rgba(11,31,58,.35)"; ctx.lineWidth = 0.6; ctx.stroke();
+  }
+  face([1,2,6,5], corLado); face([2,3,7,6], corLado); face([0,1,2,3], corTopo);
+}
+var coresPalete = ["#c9a35f", "#d9b878", "#b98f4e", "#e2c98f", "#a87f45"];
+function blocoCrane(cx, cy, s, tempo) {
+  // 4 corredores com estrutura e transelevadores se movendo
+  for (var cor = 0; cor < 4; cor++) {
+    var y0 = cor * 3.1;
+    for (var lado = 0; lado < 2; lado++) {
+      var y = y0 + lado * 1.9;
+      for (var i = 0; i < 16; i++) for (var niv = 0; niv < 6; niv++) {
+        if ((i * 7 + niv * 3 + cor * 5 + lado) % 11 === 0) continue; // posições livres
+        var c = coresPalete[(i + niv + cor) % coresPalete.length];
+        caixa(i * 1.05, y, niv * 1.02, 0.92, 0.92, 0.92, c, "#8a6a38", cx, cy, s);
+      }
+    }
+    // transelevador do corredor: mastro vermelho andando e garfo subindo
+    var pos = 7.5 + Math.sin(tempo * 0.00035 * estado.vel + cor * 1.7) * 6.4;
+    var alt = 2.6 + Math.sin(tempo * 0.0009 * estado.vel + cor * 2.3) * 2.2;
+    caixa(pos, y0 + 1.25, 0, 0.34, 0.34, 6.6, "#f87171", "#b91c1c", cx, cy, s);
+    caixa(pos - 0.28, y0 + 1.05, alt, 0.9, 0.75, 0.16, "#fbbf24", "#d97706", cx, cy, s);
+    caixa(pos - 0.2, y0 + 1.1, alt + 0.16, 0.72, 0.65, 0.6, "#e2c98f", "#a87f45", cx, cy, s);
+  }
+  rotulo(cx + 190, cy + 132, "CORREDORES · TRANSELEVADORES", "#f87171");
+}
+function blocoShuttle(cx, cy, s, tempo) {
+  // bloco denso com elevadores e shuttles
+  for (var i = 0; i < 15; i++) for (var j = 0; j < 7; j++) for (var niv = 0; niv < 5; niv++) {
+    if ((i * 5 + j * 3 + niv * 7) % 13 === 0) continue;
+    var c = coresPalete[(i + j + niv) % coresPalete.length];
+    caixa(i * 1.02, j * 1.02, niv * 1.0, 0.9, 0.9, 0.9, c, "#7c5f30", cx, cy, s);
+  }
+  // elevadores nas pontas, plataforma subindo e descendo
+  [0.4, 13.6].forEach(function (x, k) {
+    caixa(x, -0.9, 0, 0.5, 0.5, 5.6, "#2dd4bf", "#0f766e", cx, cy, s);
+    var alt = 2.2 + Math.sin(tempo * 0.0011 * estado.vel + k * 2.6) * 2.0;
+    caixa(x - 0.25, -1.15, alt, 1.0, 0.9, 0.16, "#fbbf24", "#d97706", cx, cy, s);
+    caixa(x - 0.15, -1.05, alt + 0.16, 0.8, 0.7, 0.62, "#e2c98f", "#a87f45", cx, cy, s);
+  });
+  // shuttles deslizando nos níveis
+  for (var sh = 0; sh < 5; sh++) {
+    var sx = 7 + Math.sin(tempo * 0.0008 * estado.vel + sh * 1.9) * 6.2;
+    caixa(sx, 0.6 + sh * 1.25, 1.02 + (sh % 4), 0.85, 0.7, 0.22, "#5eead4", "#0f766e", cx, cy, s);
+  }
+  rotulo(cx + 190, cy + 132, "BLOCO DENSO · SHUTTLES 4 VIAS", "#2dd4bf");
+}
+function esteira(x0, y0, x1, y1, tempo, cor) {
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+  ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.setLineDash([9, 9]);
+  ctx.lineDashOffset = estado.rodando ? -tempo * 0.03 * estado.vel : 0; ctx.stroke(); ctx.setLineDash([]);
+  for (var k = 0; k < 3; k++) {
+    var f = ((tempo * 0.00006 * estado.vel + k / 3) % 1);
+    var px = x0 + (x1 - x0) * f, py = y0 + (y1 - y0) * f;
+    ctx.fillStyle = "#e2c98f"; ctx.strokeStyle = "#8a6a38"; ctx.lineWidth = 1;
+    ctx.fillRect(px - 11, py - 16, 22, 15); ctx.strokeRect(px - 11, py - 16, 22, 15);
+  }
+}
+function rotulo(x, y, texto, cor) {
+  ctx.font = "700 13px 'Segoe UI', Arial"; ctx.fillStyle = cor; ctx.textAlign = "center";
+  ctx.fillText(texto, x, y);
+}
+function desenhar(tempo) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (estado.rodando && estado.giro) ang = 0.62 + Math.sin(tempo * 0.00012) * 0.16;
+  var t = estado.rodando ? tempo : t0;
+  blocoCrane(90, 310, 17.5, t);
+  blocoShuttle(660, 300, 17.5, t);
+  esteira(70, 470, 560, 470, t, "#2dd4bf");
+  rotulo(315, 500, "ESTEIRA DE ENTRADA · RECEBIMENTO", "#9db4cf");
+  esteira(700, 470, 1210, 470, t, "#fbbf24");
+  rotulo(955, 500, "ESTEIRA DE EXPEDIÇÃO · PICKING E DOCA", "#9db4cf");
+  ctx.font = "700 15px 'Segoe UI', Arial"; ctx.fillStyle = "#e8eef6"; ctx.textAlign = "left";
+  ctx.fillText("Relógio da operação: " + hora() + " · " + estado.turno + "º turno" + (estado.rodando ? "" : " · PAUSADO"), 18, 30);
+  requestAnimationFrame(desenhar);
+}
+
+// ---------- Controles ----------
+document.getElementById("cenario").addEventListener("change", function (e) { estado.cenario = e.target.value; aplicarCenario(); });
+document.getElementById("turno").addEventListener("change", function (e) {
+  estado.turno = Number(e.target.value);
+  estado.relogioMin = [0, 6 * 60 + 12, 14 * 60 + 7, 22 * 60 + 5][estado.turno];
+  estado.expedidosTurno = [0, 214, 1186, 96][estado.turno];
+  estado.recebidosTurno = [0, 268, 1042, 71][estado.turno];
+  renderKpis();
+});
+document.getElementById("vel").addEventListener("input", function (e) {
+  estado.vel = Number(e.target.value);
+  document.getElementById("v-vel").textContent = String(estado.vel).replace(".", ",") + "x";
+});
+document.getElementById("filtro-area").addEventListener("change", renderEqs);
+document.getElementById("filtro-status").addEventListener("change", renderEqs);
+document.getElementById("btn-pausa").addEventListener("click", function (e) {
+  estado.rodando = !estado.rodando;
+  if (!estado.rodando) t0 = performance.now();
+  e.target.textContent = estado.rodando ? "Pausar operação" : "Retomar operação";
+  e.target.classList.toggle("active", !estado.rodando);
+});
+document.getElementById("btn-giro").addEventListener("click", function (e) {
+  estado.giro = !estado.giro;
+  e.target.textContent = "Giro lento: " + (estado.giro ? "ligado" : "desligado");
+  e.target.classList.toggle("active", estado.giro);
+});
+canvas.addEventListener("click", function (e) {
+  var r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * canvas.width;
+  selecionado = x < canvas.width / 2 ? equipamentos[0] : equipamentos[4];
+  renderEqs(); renderDetalhe();
+});
+document.getElementById("btn-csv").addEventListener("click", function () {
+  var linhas = ["hora;ordem;tipo;descricao"].concat(estado.historico);
+  linhas.push("", "resumo_turno;valor", "paletes_armazenados;" + estado.armazenados,
+    "capacidade;" + CAPACIDADE, "expedidos_turno;" + estado.expedidosTurno,
+    "recebidos_turno;" + estado.recebidosTurno, "meta_turno;" + estado.metaTurno);
+  var blob = new Blob(["\ufeff" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "operacao-asrs-turno.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// ---------- Início ----------
+for (var i = 0; i < 8; i++) { estado.relogioMin -= 2; novaOrdem(); }
+estado.relogioMin += 16;
+renderKpis(); renderEqs(); renderDetalhe();
+setInterval(tick, 1400);
+requestAnimationFrame(desenhar);
+</script>
+</body>
+</html>
