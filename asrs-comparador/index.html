@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparador ASRS — Transelevador x Shuttle 4 Vias</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #0b1f3a; color: #e8eef6; }
+  header { background: linear-gradient(90deg, #0b1f3a, #0e4d64); padding: 18px 24px; border-bottom: 3px solid #14b8a6; }
+  header h1 { font-size: 22px; }
+  header p { color: #b9c9dd; font-size: 13px; margin-top: 4px; max-width: 980px; line-height: 1.5; }
+  .badge { display: inline-block; background: #f59e0b; color: #0b1f3a; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; }
+  main { padding: 18px 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: #9db4cf; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 25px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: #9db4cf; margin-top: 2px; line-height: 1.45; }
+  .kpi.teal .value { color: #2dd4bf; } .kpi.amber .value { color: #fbbf24; } .kpi.red .value { color: #f87171; }
+  .toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 20px; background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .field label { display: flex; justify-content: space-between; font-size: 12px; color: #9db4cf; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .field label b { color: #2dd4bf; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #14b8a6; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn { background: #f59e0b; color: #0b1f3a; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: #1e3a5f; color: #e8eef6; }
+  .btn.active { background: #14b8a6; color: #06281f; }
+  .canvas-wrap { background: radial-gradient(ellipse at 50% 25%, #173a63, #0b1f3a 78%); border: 1px solid #1e3a5f; border-radius: 10px; padding: 10px; margin-bottom: 16px; }
+  canvas { width: 100%; height: auto; display: block; }
+  .dica { font-size: 12px; color: #9db4cf; text-align: center; padding: 6px 0 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .painel { background: #12294a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; }
+  .painel h2 { font-size: 16px; margin-bottom: 4px; }
+  .painel h2.crane { color: #f87171; } .painel h2.shuttle { color: #2dd4bf; }
+  .painel .desc { font-size: 13px; color: #9db4cf; line-height: 1.5; margin-bottom: 10px; }
+  .painel table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .painel td { padding: 7px 0; border-bottom: 1px solid #1e3a5f; }
+  .painel td:first-child { color: #9db4cf; }
+  .painel td:last-child { text-align: right; font-weight: 700; }
+  .veredito { background: linear-gradient(90deg, #0e4d64, #12294a); border: 1px solid #14b8a6; border-radius: 10px; padding: 16px 18px; font-size: 15px; line-height: 1.65; }
+  .veredito b { color: #2dd4bf; }
+  footer { color: #7e97b5; font-size: 12px; text-align: center; padding: 14px 24px 26px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Comparador ASRS — Transelevador x Shuttle 4 Vias <span class="badge">DADOS 100% FICTÍCIOS</span></h1>
+  <p>Mesma meta de posições, duas tecnologias de armazenagem automática de paletes: corredores com transelevadores (crane) contra bloco denso com shuttles de 4 vias. Ajuste os parâmetros e veja investimento, área, throughput, payback e custo por movimentação recalcularem ao vivo. Projeto demonstrativo, com valores simulados para estudo de viabilidade.</p>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar" aria-label="Parâmetros da simulação">
+    <div class="field"><label>Paletes alvo <b id="v-paletes"></b></label><input type="range" id="paletes" min="5000" max="40000" step="1000" value="20000"></div>
+    <div class="field"><label>Custo/posição — transelevador <b id="v-custo-crane"></b></label><input type="range" id="custo-crane" min="3000" max="7000" step="100" value="4800"></div>
+    <div class="field"><label>Custo/posição — shuttle 4 vias <b id="v-custo-shuttle"></b></label><input type="range" id="custo-shuttle" min="1800" max="5000" step="20" value="2880"></div>
+    <div class="field"><label>Throughput — transelevador <b id="v-thr-crane"></b></label><input type="range" id="thr-crane" min="80" max="320" step="10" value="180"></div>
+    <div class="field"><label>Throughput — shuttle 4 vias <b id="v-thr-shuttle"></b></label><input type="range" id="thr-shuttle" min="80" max="400" step="10" value="240"></div>
+    <div class="field"><label>Turnos por dia <b id="v-turnos"></b></label><input type="range" id="turnos" min="1" max="3" step="1" value="2"></div>
+    <div class="botoes">
+      <button class="btn secondary active" id="btn-ambos" type="button">Comparar os dois</button>
+      <button class="btn secondary" id="btn-crane" type="button">Só transelevador</button>
+      <button class="btn secondary" id="btn-shuttle" type="button">Só shuttle</button>
+      <button class="btn secondary" id="btn-giro" type="button">Pausar giro</button>
+      <button class="btn" id="btn-csv" type="button">Exportar CSV</button>
+    </div>
+  </section>
+
+  <section class="canvas-wrap">
+    <canvas id="cena" width="1280" height="520"></canvas>
+    <p class="dica">Blocos em escala ilustrativa: corredores e transelevadores à esquerda; bloco denso com elevadores e shuttles à direita. Giro lento automático.</p>
+  </section>
+
+  <section class="grid">
+    <div class="painel"><h2 class="crane">Transelevador (Crane ASRS)</h2>
+      <p class="desc">Um transelevador por corredor atende os dois lados da estrutura. Acesso direto a cada posição, manutenção concentrada em poucos equipamentos grandes.</p>
+      <table id="tab-crane"></table></div>
+    <div class="painel"><h2 class="shuttle">Shuttle 4 Vias</h2>
+      <p class="desc">Veículos autônomos circulam nos trilhos de cada nível e mudam de corredor; elevadores fazem a ligação vertical. Bloco mais denso, frota maior de equipamentos pequenos.</p>
+      <table id="tab-shuttle"></table></div>
+  </section>
+
+  <section class="veredito" id="veredito"></section>
+</main>
+<footer>Projeto demonstrativo de estudo de viabilidade. Todos os valores são fictícios/simulados e não representam proposta comercial de nenhum fornecedor.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmtInt = n => Math.round(n).toLocaleString("pt-BR");
+const fmtBRL = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const fmtBRL2 = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Premissas fixas da simulação (fictícias)
+const PREMISSA = {
+  alturaCrane: 30, alturaShuttle: 18,          // m
+  posPorM2Crane: 2.9, posPorM2Shuttle: 4.1,    // densidade do bloco
+  energiaPosAnoCrane: 145, energiaPosAnoShuttle: 108,   // R$/posição/ano
+  manutPosAnoCrane: 275, manutPosAnoShuttle: 202,       // R$/posição/ano
+  custoPosConvencional: 1900, opexPosConvencional: 980, // alternativa porta-paletes + empilhadeira
+  diasAno: 250, horasTurno: 8, utilizacao: 0.65, vidaUtilAnos: 15
+};
+
+let vista = "ambos", girando = true, angulo = 0;
+
+function lerParametros() {
+  return {
+    paletes: +$("paletes").value,
+    custoCrane: +$("custo-crane").value,
+    custoShuttle: +$("custo-shuttle").value,
+    thrCrane: +$("thr-crane").value,
+    thrShuttle: +$("thr-shuttle").value,
+    turnos: +$("turnos").value
+  };
+}
+
+function calcular(p) {
+  const horasAno = p.turnos * PREMISSA.horasTurno * PREMISSA.diasAno;
+  function tec(custoPos, thr, altura, posM2, energia, manut) {
+    const investimento = p.paletes * custoPos;
+    const area = p.paletes / posM2;
+    const opexAno = p.paletes * (energia + manut);
+    const movAno = thr * horasAno * PREMISSA.utilizacao;
+    const custoMov = (investimento / PREMISSA.vidaUtilAnos + opexAno) / movAno;
+    const payback = (investimento - p.paletes * PREMISSA.custoPosConvencional) /
+                    Math.max(1, p.paletes * PREMISSA.opexPosConvencional - opexAno);
+    return { custoPos, thr, altura, investimento, area, energiaAno: p.paletes * energia,
+             manutAno: p.paletes * manut, opexAno, movAno, custoMov, payback };
+  }
+  const crane = tec(p.custoCrane, p.thrCrane, PREMISSA.alturaCrane, PREMISSA.posPorM2Crane,
+                    PREMISSA.energiaPosAnoCrane, PREMISSA.manutPosAnoCrane);
+  const shuttle = tec(p.custoShuttle, p.thrShuttle, PREMISSA.alturaShuttle, PREMISSA.posPorM2Shuttle,
+                      PREMISSA.energiaPosAnoShuttle, PREMISSA.manutPosAnoShuttle);
+  const difInvest = crane.investimento - shuttle.investimento;
+  const difPct = crane.investimento ? difInvest / crane.investimento * 100 : 0;
+  return { crane, shuttle, difInvest, difPct, horasAno };
+}
+
+function linhas(t) {
+  return [
+    ["Investimento total", fmtBRL(t.investimento)],
+    ["Custo por posição", fmtBRL(t.custoPos)],
+    ["Throughput", fmtInt(t.thr) + " paletes/h"],
+    ["Área do bloco", fmtInt(t.area) + " m²"],
+    ["Altura da estrutura", t.altura + " m"],
+    ["Energia / ano", fmtBRL(t.energiaAno)],
+    ["Manutenção / ano", fmtBRL(t.manutAno)],
+    ["Movimentações / ano", fmtInt(t.movAno)],
+    ["Custo por movimentação", fmtBRL2(t.custoMov)],
+    ["Payback vs. convencional", t.payback.toFixed(1).replace(".", ",") + " anos"]
+  ].map(([k, v]) => "<tr><td>" + k + "</td><td>" + v + "</td></tr>").join("");
+}
+
+function atualizar() {
+  const p = lerParametros(), r = calcular(p);
+  $("v-paletes").textContent = fmtInt(p.paletes);
+  $("v-custo-crane").textContent = fmtBRL(p.custoCrane);
+  $("v-custo-shuttle").textContent = fmtBRL(p.custoShuttle);
+  $("v-thr-crane").textContent = p.thrCrane + " pal/h";
+  $("v-thr-shuttle").textContent = p.thrShuttle + " pal/h";
+  $("v-turnos").textContent = p.turnos + (p.turnos > 1 ? " turnos" : " turno");
+  const maisBarato = r.difInvest >= 0 ? "Shuttle 4 vias" : "Transelevador";
+  $("kpis").innerHTML = [
+    ["Posições alvo", fmtInt(p.paletes) + " paletes", p.turnos + " turno(s) · " + fmtInt(r.horasAno) + " h/ano", ""],
+    ["Investimento — transelevador", fmtBRL(r.crane.investimento), fmtBRL(p.custoCrane) + " por posição", "red"],
+    ["Investimento — shuttle 4 vias", fmtBRL(r.shuttle.investimento), fmtBRL(p.custoShuttle) + " por posição", "teal"],
+    ["Diferença de investimento", fmtBRL(Math.abs(r.difInvest)), Math.abs(r.difPct).toFixed(0) + "% a menos no " + maisBarato.toLowerCase(), "amber"],
+    ["Custo por movimentação", fmtBRL2(r.crane.custoMov) + " x " + fmtBRL2(r.shuttle.custoMov), "transelevador x shuttle, com depreciação de 15 anos", ""]
+  ].map(([l, v, s, c]) => '<div class="kpi ' + c + '"><div class="label">' + l + '</div><div class="value">' + v + '</div><div class="sub">' + s + "</div></div>").join("");
+  $("tab-crane").innerHTML = linhas(r.crane);
+  $("tab-shuttle").innerHTML = linhas(r.shuttle);
+  $("veredito").innerHTML = "Leitura da simulação: para <b>" + fmtInt(p.paletes) + " posições</b>, o <b>" + maisBarato.toLowerCase() +
+    "</b> pede <b>" + fmtBRL(Math.abs(r.difInvest)) + " a menos</b> de investimento (" + Math.abs(r.difPct).toFixed(0) +
+    "% por posição). O transelevador entrega acesso direto a cada palete e estrutura mais alta (" + r.crane.altura + " m) em " +
+    fmtInt(r.crane.area) + " m²; o shuttle concentra o bloco em " + fmtInt(r.shuttle.area) + " m² e " + r.shuttle.altura +
+    " m, com throughput de " + fmtInt(r.shuttle.thr) + " paletes/h contra " + fmtInt(r.crane.thr) +
+    ". Payback estimado contra a alternativa convencional: <b>" + r.crane.payback.toFixed(1).replace(".", ",") + " anos</b> (transelevador) e <b>" +
+    r.shuttle.payback.toFixed(1).replace(".", ",") + " anos</b> (shuttle). Valores fictícios: a decisão real depende de giro, perfil de SKU, altura útil do galpão e estratégia de manutenção.";
+  return { p, r };
+}
+
+// ---- Cena isométrica ----
+const cv = $("cena"), ctx = cv.getContext("2d");
+function projetar(x, y, z, cx, cy, escala, giro) {
+  const cos = Math.cos(giro), sin = Math.sin(giro);
+  const rx = x * cos - y * sin, ry = x * sin + y * cos;
+  return [cx + (rx - ry) * 0.866 * escala, cy + (rx + ry) * 0.5 * escala - z * escala];
+}
+function caixa(x, y, z, dx, dy, dz, cor, cx, cy, escala, giro) {
+  const c = [[x,y],[x+dx,y],[x+dx,y+dy],[x,y+dy]];
+  const topo = c.map(([a,b]) => projetar(a, b, z + dz, cx, cy, escala, giro));
+  const base = c.map(([a,b]) => projetar(a, b, z, cx, cy, escala, giro));
+  const faces = [
+    { pts: [base[1], base[2], topo[2], topo[1]], f: 0.72 },
+    { pts: [base[2], base[3], topo[3], topo[2]], f: 0.55 },
+    { pts: topo, f: 1 }
+  ];
+  for (const face of faces) {
+    ctx.beginPath();
+    face.pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+    ctx.closePath();
+    ctx.fillStyle = sombrear(cor, face.f);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(11,31,58,.35)";
+    ctx.stroke();
+  }
+}
+function sombrear(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, ((n >> 16) & 255) * f), g = Math.min(255, ((n >> 8) & 255) * f), b = Math.min(255, (n & 255) * f);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+let semente = 42;
+function aleatorio() { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; }
+
+function desenharBloco(cx, cy, escala, giro, tipo, tempo) {
+  semente = tipo === "crane" ? 7 : 99;
+  const ruas = tipo === "crane" ? 6 : 9, cols = 14, niveis = tipo === "crane" ? 8 : 6;
+  const passoY = tipo === "crane" ? 2.1 : 1.25;
+  const itens = [];
+  for (let r = 0; r < ruas; r++) for (let cix = 0; cix < cols; cix++) for (let n = 0; n < niveis; n++) {
+    if (aleatorio() < 0.16) continue;
+    itens.push({ x: cix * 1.15, y: r * passoY, z: n * 1.05, cor: aleatorio() < 0.18 ? "#e8eef6" : "#d9a45b" });
+  }
+  itens.sort((a, b) => (a.x + a.y + a.z) - (b.x + b.y + b.z));
+  for (const it of itens) caixa(it.x, it.y, it.z, 1, 0.95, 0.9, it.cor, cx, cy, escala, giro);
+  // equipamentos em movimento
+  if (tipo === "crane") {
+    for (let r = 0; r < ruas - 1; r++) {
+      const pos = (Math.sin(tempo / 2600 + r * 1.7) * 0.5 + 0.5) * (cols * 1.15 - 1);
+      caixa(pos, r * passoY + 1.15, 0, 0.55, 0.5, niveis * 1.05, "#ef4444", cx, cy, escala, giro);
+    }
+  } else {
+    for (let e = 0; e < 3; e++) {
+      const x = e * 5.6;
+      caixa(x, -0.9, 0, 0.8, 0.8, niveis * 1.05, "#14b8a6", cx, cy, escala, giro);
+      const pos = (Math.sin(tempo / 1900 + e * 2.3) * 0.5 + 0.5) * (ruas * passoY - 1);
+      caixa(x, pos, niveis * 1.05 - 1.05, 0.8, 0.8, 0.35, "#2dd4bf", cx, cy, escala, giro);
+    }
+  }
+}
+function rotulo(texto, x, y, cor) {
+  ctx.font = "700 17px 'Segoe UI', Arial";
+  ctx.textAlign = "center";
+  ctx.fillStyle = cor;
+  ctx.fillText(texto, x, y);
+}
+function desenhar(tempo) {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const giro = Math.sin(angulo) * 0.22;
+  if (vista !== "shuttle") {
+    desenharBloco(vista === "ambos" ? 170 : 350, 175, 14.5, giro, "crane", tempo);
+    rotulo("TRANSELEVADOR (CRANE ASRS)", vista === "ambos" ? 320 : 640, 52, "#f87171");
+  }
+  if (vista !== "crane") {
+    desenharBloco(vista === "ambos" ? 780 : 350, 200, 14.5, giro, "shuttle", tempo);
+    rotulo("SHUTTLE 4 VIAS", vista === "ambos" ? 960 : 640, 52, "#2dd4bf");
+  }
+  if (girando) angulo += 0.0035;
+  requestAnimationFrame(desenhar);
+}
+
+function definirVista(v, botao) {
+  vista = v;
+  for (const id of ["btn-ambos", "btn-crane", "btn-shuttle"]) $(id).classList.remove("active");
+  $(botao).classList.add("active");
+}
+$("btn-ambos").addEventListener("click", () => definirVista("ambos", "btn-ambos"));
+$("btn-crane").addEventListener("click", () => definirVista("crane", "btn-crane"));
+$("btn-shuttle").addEventListener("click", () => definirVista("shuttle", "btn-shuttle"));
+$("btn-giro").addEventListener("click", () => {
+  girando = !girando;
+  $("btn-giro").textContent = girando ? "Pausar giro" : "Girar lentamente";
+});
+$("btn-csv").addEventListener("click", () => {
+  const { p, r } = atualizar();
+  const linhasCsv = [["indicador", "transelevador", "shuttle_4_vias"],
+    ["posicoes", p.paletes, p.paletes],
+    ["custo_por_posicao_brl", r.crane.custoPos, r.shuttle.custoPos],
+    ["investimento_total_brl", Math.round(r.crane.investimento), Math.round(r.shuttle.investimento)],
+    ["throughput_paletes_h", r.crane.thr, r.shuttle.thr],
+    ["area_m2", Math.round(r.crane.area), Math.round(r.shuttle.area)],
+    ["altura_m", r.crane.altura, r.shuttle.altura],
+    ["energia_ano_brl", Math.round(r.crane.energiaAno), Math.round(r.shuttle.energiaAno)],
+    ["manutencao_ano_brl", Math.round(r.crane.manutAno), Math.round(r.shuttle.manutAno)],
+    ["custo_por_movimentacao_brl", r.crane.custoMov.toFixed(2), r.shuttle.custoMov.toFixed(2)],
+    ["payback_anos_vs_convencional", r.crane.payback.toFixed(2), r.shuttle.payback.toFixed(2)]];
+  const blob = new Blob([linhasCsv.map(l => l.join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "comparador-asrs-simulacao.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+for (const id of ["paletes", "custo-crane", "custo-shuttle", "thr-crane", "thr-shuttle", "turnos"])
+  $(id).addEventListener("input", atualizar);
+
+atualizar();
+requestAnimationFrame(desenhar);
+</script>
+</body>
+</html>
